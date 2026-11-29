@@ -2123,7 +2123,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
             <span>Tangible Outputs</span>
           </div>
           <div className="text-[11px] space-y-1 text-slate-400 font-medium">
-            <div>✓ Bankability Rating (AAA to BBB)</div>
+            <div>✓ Bankability Rating</div>
             <div>✓ DSCR &amp; Debt Capacity</div>
             <div>✓ Means of Finance Breakup</div>
             <div>✓ Downloadable PDF Teaser</div>

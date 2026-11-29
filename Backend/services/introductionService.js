@@ -231,7 +231,7 @@ export const createIntroductionRequest = async (payload = {}, requester = null) 
     .join('\n');
 
   const phoneDigits = String(recordPayload.consultantPhone || '').replace(/\D/g, '');
-  const waNumber = phoneDigits.length >= 10 ? `91${phoneDigits.slice(-10)}` : '916302026462';
+  const waNumber = phoneDigits.length >= 10 ? `91${phoneDigits.slice(-10)}` : '919951445544';
   const whatsappShareUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(whatsappMessage)}`;
 
   return {

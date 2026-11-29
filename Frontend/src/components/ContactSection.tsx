@@ -177,10 +177,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       Consultation helpline
                     </span>
                     <a
-                      href="tel:+916302026462"
+                      href="tel:+919951445544"
                       className="text-blue-700 font-semibold hover:underline text-sm tabular-nums"
                     >
-                      +91 63020 26462
+                      +91 9951445544
                     </a>
                   </div>
                 </div>
@@ -194,10 +194,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                       Direct Email
                     </span>
                     <a
-                      href="mailto:advisory@inisio.in"
+                      href="mailto:docs.1@prosyncindia.com"
                       className="text-slate-900 font-semibold hover:text-blue-700 hover:underline text-sm"
                     >
-                      advisory@inisio.in
+                      docs.1@prosyncindia.com
                     </a>
                   </div>
                 </div>

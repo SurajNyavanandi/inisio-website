@@ -580,8 +580,8 @@ export const getNearestConsultants = async (req, res, next) => {
     const featuredPartner = {
       id: 'featured_prosync_consulting',
       name: 'Prosync Consulting',
-      email: process.env.PROSYNC_DESK_EMAIL || 'advisory@inisio.in',
-      phone: '+91 63020 26462',
+      email: process.env.PROSYNC_DESK_EMAIL || 'docs.1@prosyncindia.com',
+      phone: '+91 9951445544',
       firm: 'Featured Advisory Partner',
       role: 'prosync',
       servicesOffered: ['Debt Syndication', 'CMA & Financial Analysis', 'DPR Preparation', 'TEV Studies'],

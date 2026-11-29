@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Marquee } from './ui/MotionPrimitives';
 import {
   PhoneCall,
   ArrowRight,
@@ -33,48 +34,47 @@ export const Hero: React.FC<HeroProps> = ({
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const touchStartX = useRef<number | null>(null);
-  const industryScrollRef = useRef<HTMLDivElement>(null);
 
   const industries = [
     {
       name: 'Manufacturing',
       desc: 'Machinery & Expansion Viability',
-      icon: 'https://res.cloudinary.com/aessymvl/image/upload/v1786539430/icons8-manufacturing_jalqmq.gif'
+      icon: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929217/sector-manufacturing.jpg'
     },
     {
       name: 'Healthcare & Hospitals',
       desc: 'Equipment & Facility Funding',
-      icon: 'https://res.cloudinary.com/aessymvl/image/upload/v1786539429/icons8-hospital-48_tbn0zx.png'
+      icon: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929214/sector-healthcare.jpg'
     },
     {
       name: 'Education Institutions',
       desc: 'Infrastructure & Campus Assessment',
-      icon: 'https://res.cloudinary.com/aessymvl/image/upload/v1786539577/icons8-education-48_xhbfm7.png'
+      icon: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929213/sector-education.jpg'
     },
     {
       name: 'Agriculture & Agri-Tech',
       desc: 'Farm & Processing Financing',
-      icon: 'https://res.cloudinary.com/aessymvl/image/upload/v1786539430/icons8-agriculture-48_aphvi5.png'
+      icon: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929212/sector-agriculture.jpg'
     },
     {
       name: 'Construction & Real Estate',
       desc: 'Project & Heavy Machinery',
-      icon: 'https://res.cloudinary.com/aessymvl/image/upload/v1786539429/icons8-construction-48_tcrgyv.png'
+      icon: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929213/sector-construction.jpg'
     },
     {
       name: 'Solar & Renewable Energy',
       desc: 'Green Power & Plant Financing',
-      icon: 'https://res.cloudinary.com/aessymvl/image/upload/v1786539429/icons8-solar-panel-48_nt0br0.png'
+      icon: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929218/sector-solar.jpg'
     },
     {
       name: 'Logistics & Supply Chain',
       desc: 'Fleet & Warehouse Capital',
-      icon: 'https://res.cloudinary.com/aessymvl/image/upload/v1786539429/icons8-logistics-100_fbsasn.png'
+      icon: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929216/sector-logistics.jpg'
     },
     {
       name: 'Retail & Commerce',
       desc: 'Working Capital & Inventory',
-      icon: 'https://res.cloudinary.com/aessymvl/image/upload/v1786539429/icons8-retail-48_juuvwt.png'
+      icon: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929218/sector-retail.jpg'
     }
   ];
 
@@ -87,7 +87,7 @@ export const Hero: React.FC<HeroProps> = ({
       primaryBtnText: 'Start Free Assessment',
       secondaryBtnText: 'Request Consultation',
       trustPoints: ['Free First Project Assessment', 'Indicative Bankability Insights', 'Editable Project Teaser DOCX'],
-      image: 'https://res.cloudinary.com/aessymvl/image/upload/v1786547187/ChatGPT_Image_Aug_12_2026_08_34_57_PM_hb8xi9.png',
+      image: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929209/hero-slide-1.jpg',
       imageAlt: 'Indian entrepreneur reviewing greenfield project assessment and financial readiness on Inisio'
     },
     {
@@ -98,7 +98,7 @@ export const Hero: React.FC<HeroProps> = ({
       primaryBtnText: 'Start Free Assessment',
       secondaryBtnText: 'Request Consultation',
       trustPoints: ['Indicative Debt-to-Equity & DSCR', 'Capex & Means of Finance', 'Readiness Gap Insights'],
-      image: 'https://res.cloudinary.com/aessymvl/image/upload/v1786536547/start_your_business_fx8g11.png',
+      image: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929210/hero-slide-2.jpg',
       imageAlt: 'Business promoter evaluating indicative DSCR norms and project structure on Inisio'
     },
     {
@@ -109,7 +109,7 @@ export const Hero: React.FC<HeroProps> = ({
       primaryBtnText: 'Start Free Assessment',
       secondaryBtnText: 'Contact Us',
       trustPoints: ['Editable Project Teaser', 'Project Tracking Workspace', 'Independent CA & DPR Directory'],
-      image: 'https://res.cloudinary.com/aessymvl/image/upload/v1786543850/Business_ootwt8.png',
+      image: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929211/hero-slide-3.jpg',
       imageAlt: 'Promoter reviewing project teaser and financial readiness plan with project finance consultant'
     }
   ];
@@ -345,52 +345,41 @@ export const Hero: React.FC<HeroProps> = ({
           </p>
         </div>
 
-        {/* Carousel Container with Continuous Motion */}
-        <div className="relative overflow-hidden group/carousel py-2">
-          {/* Edge Blur / Fade overlays for premium finish */}
-          <div className="absolute left-0 top-0 bottom-0 w-8 sm:w-16 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
-          <div className="absolute right-0 top-0 bottom-0 w-8 sm:w-16 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
+        {/* Seamless Infinite Carousel */}
+        <Marquee
+          pauseOnHover
+          durationSeconds={32}
+          repeat={3}
+          fadeBgClass="from-white"
+          className="py-2 [--marquee-gap:1.5rem] sm:[--marquee-gap:2rem]"
+        >
+          {industries.map((ind) => (
+            <div
+              key={ind.name}
+              onClick={onOpenAssessment}
+              className="flex-none w-24 sm:w-28 flex flex-col items-center text-center cursor-pointer group pt-1 pb-2"
+            >
+              {/* Full-bleed sector tile with zero padding */}
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-slate-200/80 shadow-2xs group-hover:shadow-md group-hover:-translate-y-1 transition-all duration-300">
+                <img
+                  src={ind.icon}
+                  alt={`${ind.name} Greenfield Project Finance & Debt Syndication`}
+                  width={96}
+                  height={96}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                />
+              </div>
 
-          <div
-            ref={industryScrollRef}
-            className="flex gap-6 sm:gap-8 overflow-x-auto scrollbar-none scroll-smooth pb-4 pt-2 px-1 -mx-1"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {/* Duplicated list to create infinite smooth continuous loop */}
-            <div className="flex gap-6 sm:gap-8 animate-marquee shrink-0">
-              {[...industries, ...industries, ...industries].map((ind, index) => {
-                const isDuplicate = index >= industries.length;
-                return (
-                  <div
-                    key={index}
-                    aria-hidden={isDuplicate || undefined}
-                    onClick={onOpenAssessment}
-                    className="flex-none w-24 sm:w-28 flex flex-col items-center text-center cursor-pointer group"
-                  >
-                    {/* Clean, compact rounded light blue icon container */}
-                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#f0f5ff] hover:bg-[#e6f0ff] border border-blue-100/70 flex items-center justify-center p-3.5 shadow-2xs group-hover:shadow-md group-hover:-translate-y-1 transition-all duration-300">
-                      <img
-                        src={ind.icon}
-                        alt={isDuplicate ? '' : `${ind.name} Greenfield Project Finance & Debt Syndication`}
-                        width={48}
-                        height={48}
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        className="w-10 h-10 sm:w-12 sm:h-12 object-contain group-hover:scale-105 transition-transform duration-300"
-                      />
-                    </div>
-
-                    {/* Title centered below box */}
-                    <span className="mt-2.5 font-manrope text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors leading-tight max-w-[110px]">
-                      {ind.name}
-                    </span>
-                  </div>
-                );
-              })}
+              {/* Title centered below box */}
+              <span className="mt-2.5 font-manrope text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors leading-tight max-w-[110px]">
+                {ind.name}
+              </span>
             </div>
-          </div>
-        </div>
+          ))}
+        </Marquee>
       </section>
 
 
@@ -468,7 +457,7 @@ export const Hero: React.FC<HeroProps> = ({
                 <div className="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-sm">
                   01
                 </div>
-                <h3 className="font-manrope font-bold text-sm text-white">Bankability Rating (AAA to BBB)</h3>
+                <h3 className="font-manrope font-bold text-sm text-white">Bankability Rating</h3>
                 <p className="text-xs text-slate-300 leading-relaxed font-inter">
                   Instant credit rating estimate assessing promoter margin, collateral coverage, and experience benchmarks.
                 </p>

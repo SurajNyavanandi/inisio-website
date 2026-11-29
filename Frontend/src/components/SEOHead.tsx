@@ -28,9 +28,7 @@ interface BlogArticleMeta {
   author: string;
 }
 
-// TODO: Replace Cloudinary OG image with a dedicated 1200x630 branded asset hosted on the primary domain
-const DEFAULT_OG_IMAGE =
-  'https://res.cloudinary.com/aessymvl/image/upload/v1786547187/ChatGPT_Image_Aug_12_2026_08_34_57_PM_hb8xi9.png';
+const DEFAULT_OG_IMAGE = 'https://res.cloudinary.com/dfr0zghtc/image/upload/v1795929209/hero-slide-1.jpg';
 
 const PUBLIC_ROBOTS =
   'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
@@ -142,7 +140,7 @@ const PAGE_METADATA: Record<string, PageSEOMeta> = {
   contact: {
     title: 'Contact Inisio Capital Advisory Desk | Hyderabad India',
     description:
-      "Speak with Inisio's greenfield project finance and DPR consultants in Madhapur, Hyderabad. Call +91 63020 26462 or book a confidential review.",
+      "Speak with Inisio's greenfield project finance and DPR consultants in Madhapur, Hyderabad. Call +91 9951445544 or book a confidential review.",
     canonicalPath: '/contact',
     keywords:
       'contact Inisio, Inisio Capital Madhapur Hyderabad, DPR consultant in Madhapur Hyderabad, greenfield project loan advisory Telangana, debt syndication desk Hyderabad',
@@ -245,7 +243,7 @@ const HOW_IT_WORKS_SCHEMA_STEPS = [
   },
   {
     name: 'Get Bankability Insights',
-    text: 'Receive instant institutional underwriting metrics including DSCR thresholds, debt service capacity, and a bankability rating from AAA to BBB.',
+    text: 'Receive instant institutional underwriting metrics including DSCR thresholds, debt service capacity, and an indicative bankability rating.',
   },
   {
     name: 'Download AI Project Teaser',
@@ -490,9 +488,8 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ activeTab, activeBlogSlug, act
           '@type': 'FinancialService',
           '@id': `${origin}/#organization`,
           name: 'Inisio Capital',
-          telephone: '+916302026462',
-          // TODO: Confirm official contact email (advisory@inisio.in vs contact@inisio.com in Footer)
-          email: 'advisory@inisio.in',
+          telephone: '+919951445544',
+          email: 'docs.1@prosyncindia.com',
           address: {
             '@type': 'PostalAddress',
             streetAddress: '2nd Floor, Plot 24 & 25, Kakatiya Hills, Road No 9, Madhapur',

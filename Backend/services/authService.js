@@ -1023,7 +1023,7 @@ export const forgotPassword = async (email, clientOrigin = '') => {
             : isSuperAdmin
               ? 'Inisio Executive Board'
               : 'Inisio HQ Operations',
-          phone: isCaAdmin ? '+91 98765 43210' : '+91 63020 26462',
+          phone: isCaAdmin ? '+91 98765 43210' : '+91 9951445544',
           isVerified: true,
           resetPasswordOtp: otpHash,
           resetPasswordExpires: otpExpiry,
@@ -1048,7 +1048,7 @@ export const forgotPassword = async (email, clientOrigin = '') => {
           : isSuperAdmin
             ? 'Inisio Executive Board'
             : 'Inisio HQ Operations',
-        phone: isCaAdmin ? '+91 98765 43210' : '+91 63020 26462',
+        phone: isCaAdmin ? '+91 98765 43210' : '+91 9951445544',
         isVerified: true,
         resetPasswordOtp: otpHash,
         resetPasswordExpires: otpExpiry,

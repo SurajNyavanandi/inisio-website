@@ -674,7 +674,7 @@ export const AdminLeadsModal: React.FC<AdminLeadsModalProps> = ({
 
               <div className="bg-slate-800/80 border border-slate-700/80 p-3.5 rounded-xl space-y-1">
                 <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Admin WhatsApp</span>
-                <span className="text-sm font-bold text-blue-400 font-manrope truncate block">+91 63020 26462</span>
+                <span className="text-sm font-bold text-blue-400 font-manrope truncate block">+91 9951445544</span>
               </div>
             </div>
 

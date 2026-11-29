@@ -190,15 +190,15 @@ export const Footer: React.FC<FooterProps> = ({
 
               <div className="flex flex-col gap-1.5 pt-1">
                 <a
-                  href="tel:+916302026462"
+                  href="tel:+919951445544"
                   className="flex items-center gap-2 text-slate-200 hover:text-white font-medium transition-colors"
                 >
                   <PhoneCall className="w-3.5 h-3.5 text-blue-400" />
-                  <span>+91 63020 26462</span>
+                  <span>+91 9951445544</span>
                 </a>
 
                 <a
-                  href="https://wa.me/916302026462?text=Hello%20Inisio%20Advisory%20Team%2C%20I%20would%20like%20to%20inquire%20about%20greenfield%20project%20advisory."
+                  href="https://wa.me/919951445544?text=Hello%20Inisio%20Advisory%20Team%2C%20I%20would%20like%20to%20inquire%20about%20greenfield%20project%20advisory."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
@@ -207,15 +207,15 @@ export const Footer: React.FC<FooterProps> = ({
                     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347z"/>
                     <path d="M12 0C5.373 0 0 5.373 0 12c0 2.12.553 4.11 1.522 5.836L.055 23.513l5.833-1.528A11.936 11.936 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22a9.932 9.932 0 01-5.067-1.39l-.364-.216-3.762.986.1-3.666-.238-.378A9.948 9.948 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/>
                   </svg>
-                  <span>WhatsApp: +91 63020 26462</span>
+                  <span>WhatsApp: +91 9951445544</span>
                 </a>
 
                 <a
-                  href="mailto:advisory@inisio.in"
+                  href="mailto:docs.1@prosyncindia.com"
                   className="flex items-center gap-2 text-slate-300 hover:text-white font-medium transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 text-blue-400" />
-                  <span>advisory@inisio.in</span>
+                  <span>docs.1@prosyncindia.com</span>
                 </a>
               </div>
             </div>

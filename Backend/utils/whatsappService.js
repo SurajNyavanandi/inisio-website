@@ -27,7 +27,7 @@ import logger from './logger.js';
 import config from '../config/env.js';
 
 export const sendWhatsAppNotification = async (enquiryData) => {
-  const adminPhone = process.env.ADMIN_WHATSAPP_PHONE || '916302026462';
+  const adminPhone = process.env.ADMIN_WHATSAPP_PHONE || '919951445544';
   const whatsappApiUrl = process.env.WHATSAPP_API_URL || process.env.WHATSAPP_WEBHOOK_URL;
   const whatsappToken = process.env.WHATSAPP_API_TOKEN || process.env.WHATSAPP_BEARER_TOKEN;
 

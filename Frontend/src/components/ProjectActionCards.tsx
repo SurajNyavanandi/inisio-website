@@ -27,7 +27,7 @@ export const ProjectActionCards: React.FC<ProjectActionCardsProps> = ({
             >
               <div className="rounded-2xl overflow-hidden bg-slate-50">
                 <img
-                  src="https://res.cloudinary.com/aessymvl/image/upload/v1786723928/WhatsApp_Image_2026-08-14_at_9.41.08_PM_qb41zh.jpg"
+                  src="https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929208/about-us-card.jpg"
                   alt="Inisio Capital Greenfield Project Advisory, Bankable DPR Preparation, and Debt Syndication in India"
                   loading="lazy"
                   decoding="async"
@@ -53,7 +53,7 @@ export const ProjectActionCards: React.FC<ProjectActionCardsProps> = ({
             >
               <div className="rounded-2xl overflow-hidden bg-slate-50">
                 <img
-                  src="https://res.cloudinary.com/aessymvl/image/upload/v1786723927/WhatsApp_Image_2026-08-14_at_9.41.14_PM_m1cokg.jpg"
+                  src="https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929219/work-with-us-card.jpg"
                   alt="Partner With Inisio Capital - Institutional Project Finance Syndicate Desk in Hyderabad"
                   loading="lazy"
                   decoding="async"
