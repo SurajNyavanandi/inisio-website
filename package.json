@@ -4,8 +4,8 @@
   "private": true,
   "description": "Inisio - Greenfield Project Consultancy & Bank Funding Platform",
   "workspaces": [
-    "Frontend",
-    "Backend"
+    "client",
+    "server"
   ],
   "engines": {
     "node": ">=20.0.0",
@@ -17,14 +17,14 @@
     "minimatch": "^11.0.8"
   },
   "scripts": {
-    "dev": "node Scripts/dev.js",
-    "dev:all": "node Scripts/dev.js",
-    "dev:backend": "npm run dev --workspace=Backend",
-    "dev:frontend": "npm run dev --workspace=Frontend",
-    "build": "npm run build --workspace=Frontend",
-    "build:frontend": "npm run build --workspace=Frontend",
-    "start": "npm run start --workspace=Backend",
-    "lint": "npm run lint --workspace=Frontend",
-    "preview": "npm run preview --workspace=Frontend"
+    "dev": "node scripts/dev.js",
+    "dev:all": "node scripts/dev.js",
+    "dev:server": "npm run dev --workspace=server",
+    "dev:client": "npm run dev --workspace=client",
+    "build": "npm run build --workspace=client",
+    "build:client": "npm run build --workspace=client",
+    "start": "npm run start --workspace=server",
+    "lint": "npm run lint --workspace=client",
+    "preview": "npm run preview --workspace=client"
   }
 }

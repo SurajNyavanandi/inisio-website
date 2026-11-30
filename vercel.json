@@ -1,12 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
-    "backend": {
-      "root": "Backend",
+    "server": {
+      "root": "server",
       "framework": "express"
     },
-    "frontend": {
-      "root": "Frontend",
+    "client": {
+      "root": "client",
       "framework": "vite"
     }
   },
@@ -14,19 +14,19 @@
     {
       "source": "/api",
       "destination": {
-        "service": "backend"
+        "service": "server"
       }
     },
     {
       "source": "/api/(.*)",
       "destination": {
-        "service": "backend"
+        "service": "server"
       }
     },
     {
       "source": "/(.*)",
       "destination": {
-        "service": "frontend"
+        "service": "client"
       }
     }
   ]
