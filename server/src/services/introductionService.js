@@ -97,7 +97,7 @@ export const createIntroductionRequest = async (payload = {}, requester = null) 
       const err = new Error(
         membership.statusLabel === 'Expired'
           ? 'Your paid membership has expired. Renew or upgrade your membership plan to request consultant introductions.'
-          : 'Consultant introductions require Promoter Boost (₹2,999) or Promoter Plus (₹9,999).'
+          : 'Consultant introductions require Promoter Boost (₹3,000) or Promoter Plus (₹9,999).'
       );
       err.statusCode = 403;
       err.code = 'MEMBERSHIP_UPGRADE_REQUIRED';

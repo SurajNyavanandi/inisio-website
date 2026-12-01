@@ -1,4 +1,5 @@
 import leadService from '../services/leadService.js';
+import { listJourneyTemplateSummaries } from '../data/executionJourneyTemplates.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
 
 export const getLeads = async (req, res, next) => {
@@ -87,6 +88,32 @@ export const requestPromoterFundAssistance = async (req, res, next) => {
   }
 };
 
+export const getJourneyTemplates = async (req, res, next) => {
+  try {
+    return sendSuccess(res, listJourneyTemplateSummaries(), 'Execution journey templates retrieved');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getLeadJourney = async (req, res, next) => {
+  try {
+    const journey = await leadService.getProjectExecutionJourney(req.params.id, req.user);
+    return sendSuccess(res, journey, 'Execution journey retrieved');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateLeadJourney = async (req, res, next) => {
+  try {
+    const journey = await leadService.updateProjectExecutionJourney(req.params.id, req.body, req.user);
+    return sendSuccess(res, journey, 'Execution journey updated');
+  } catch (error) {
+    next(error);
+  }
+};
+
 export default {
   getLeads,
   createLead,
@@ -97,4 +124,7 @@ export default {
   assignLead,
   updateLeadProgress,
   requestPromoterFundAssistance,
+  getJourneyTemplates,
+  getLeadJourney,
+  updateLeadJourney,
 };

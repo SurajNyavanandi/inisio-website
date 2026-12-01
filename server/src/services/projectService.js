@@ -10,6 +10,7 @@ import {
   normalizeEmail,
   normalizeMobile10,
 } from '../utils/assessmentQuota.js';
+import { buildInitialJourney } from './executionJourneyService.js';
 
 let memoryProjects = [];
 
@@ -290,6 +291,17 @@ export const createProject = async (rawProjectData, userOrId = null, explicitRol
     email: cleanEmail || projectData.email || '',
     mobile: cleanMobile,
     userId: userId || null,
+    executionJourney:
+      projectData.executionJourney ||
+      buildInitialJourney({
+        industry: projectData.industry || '',
+        projectType: projectData.projectType || '',
+        projectNature: projectData.projectNature || 'Greenfield',
+        location: projectData.location || 'India',
+        estimatedCostCr: projectData.capexCr || 0,
+        currentProjectStage: projectData.currentProjectStage || 'Project Planning',
+        actorName: projectData.promoterName || userObj?.name || 'Promoter',
+      }),
   };
 
   if (isDBConnected()) {

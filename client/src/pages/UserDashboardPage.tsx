@@ -25,8 +25,10 @@ import {
   AlertCircle,
   Receipt,
   Star,
+  GitBranch,
+  ListChecks,
 } from 'lucide-react';
-import { fetchLeadsFromDatabase, getStoredLeads, LeadRecord } from '../utils/leadStore';
+import { fetchLeadsFromDatabase, getStoredLeads, LeadRecord, saveLeadRecord } from '../utils/leadStore';
 import {
   fetchServerAssessmentQuota,
   AssessmentQuotaStatus,
@@ -35,6 +37,15 @@ import {
 import { api } from '../api/apiClient';
 import { NearbyConsultantModal, DirectoryConsultant } from '../components/common/NearbyConsultantModal';
 import { PdfPreviewModal, PdfPreviewState } from '../components/common/PdfPreviewModal';
+import { ExecutionJourneyPanel } from '../components/common/ExecutionJourneyPanel';
+import { LocationDropdowns } from '../components/common/LocationDropdowns';
+import { UISelect } from '../components/common/ui/Select';
+import {
+  INDUSTRY_PROJECT_TYPE_OPTIONS,
+  PROJECT_STAGE_OPTIONS,
+  ProjectNature,
+  getProjectTypesForIndustry,
+} from '../utils/executionJourney';
 import { useToast } from '../components/common/ui/Toast';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import {
@@ -59,7 +70,7 @@ interface UserDashboardProps {
   onNavigateHome?: () => void;
 }
 
-type UserTab = 'overview' | 'projects' | 'appraisal' | 'consultations' | 'membership';
+type UserTab = 'overview' | 'projects' | 'journey' | 'appraisal' | 'consultations' | 'membership';
 
 const CONSULTANT_SERVICES = [
   'All',
@@ -96,6 +107,16 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [nearbyModalOpen, setNearbyModalOpen] = useState(false);
   const [selectedConsultant, setSelectedConsultant] = useState<DirectoryConsultant | null>(null);
+  const [selectedJourneyProjectId, setSelectedJourneyProjectId] = useState<string>('');
+  const [showNewJourneyProjectForm, setShowNewJourneyProjectForm] = useState<boolean>(false);
+  const [newProjName, setNewProjName] = useState<string>('');
+  const [newProjIndustry, setNewProjIndustry] = useState<string>('Food Processing & Cold Chain');
+  const [newProjType, setNewProjType] = useState<string>('Dairy Processing Unit');
+  const [newProjNature, setNewProjNature] = useState<ProjectNature>('Greenfield');
+  const [newProjLocation, setNewProjLocation] = useState<string>('');
+  const [newProjCostCr, setNewProjCostCr] = useState<string>('10');
+  const [newProjStage, setNewProjStage] = useState<string>(PROJECT_STAGE_OPTIONS[0]);
+  const [creatingJourneyProj, setCreatingJourneyProj] = useState<boolean>(false);
   const { toast: showToast } = useToast();
 
   const handleStartNewAssessment = () => {
@@ -291,10 +312,50 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const navItems = [
     { id: 'overview' as UserTab, label: 'Overview', mobileLabel: 'Overview', icon: LayoutDashboard },
     { id: 'projects' as UserTab, label: 'My Projects', mobileLabel: 'Projects', icon: FolderOpen, count: leads.length },
+    { id: 'journey' as UserTab, label: 'Execution Journey', mobileLabel: 'Journey', icon: GitBranch },
     { id: 'appraisal' as UserTab, label: 'New Appraisal', mobileLabel: 'Appraisal', icon: Calculator },
     { id: 'consultations' as UserTab, label: 'Find a CA / Consultant', mobileLabel: 'Consultants', icon: Users },
     { id: 'membership' as UserTab, label: 'My Membership', mobileLabel: 'Membership', icon: Crown },
   ];
+
+  const handleOpenProjectJourney = (lead: LeadRecord) => {
+    setSelectedJourneyProjectId(String(lead._id || lead.id));
+    handleSelectTab('journey');
+  };
+
+  const handleCreateProjectForJourney = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newProjName.trim()) {
+      showToast('Please enter a project name.', { type: 'warning' });
+      return;
+    }
+    setCreatingJourneyProj(true);
+    try {
+      const created = await saveLeadRecord({
+        projectName: newProjName.trim(),
+        industry: newProjIndustry,
+        projectType: newProjType,
+        projectNature: newProjNature,
+        location: newProjLocation.trim() || 'India',
+        totalCostCr: Number(newProjCostCr) || 0,
+        loanRequiredCr: Number(((Number(newProjCostCr) || 0) * 0.7).toFixed(2)),
+        currentProjectStage: newProjStage,
+        fullName: user?.name || user?.email?.split('@')[0] || 'Promoter',
+        email: user?.email || '',
+        mobile: user?.phone || '9876543210',
+        source: 'Execution Journey Builder',
+      });
+      await loadUserProjects();
+      setSelectedJourneyProjectId(String(created._id || created.id));
+      setShowNewJourneyProjectForm(false);
+      setNewProjName('');
+      showToast('Project created and industry-specific execution journey loaded.', { type: 'success' });
+    } catch (err: any) {
+      showToast(err?.message || 'Unable to create project journey.', { type: 'error' });
+    } finally {
+      setCreatingJourneyProj(false);
+    }
+  };
 
   const handleSelectTab = (tab: string) => {
     const nextTab = tab as UserTab;
@@ -573,6 +634,14 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                       </button>
                       <button
                         type="button"
+                        onClick={() => handleOpenProjectJourney(lead)}
+                        className="min-h-[44px] sm:min-h-[34px] px-3 py-2 sm:py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                      >
+                        <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                        <span>Journey</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => onOpenAssessment(lead)}
                         className="min-h-[44px] sm:min-h-[34px] px-3 py-2 sm:py-1.5 text-xs font-semibold text-blue-600 bg-blue-50/70 sm:bg-transparent hover:bg-blue-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                       >
@@ -691,10 +760,18 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onOpenAssessment(lead)}
-                      className="min-h-[44px] px-2.5 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+                      onClick={() => handleOpenProjectJourney(lead)}
+                      className="min-h-[44px] px-2.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap col-span-2"
                     >
-                      Resume
+                      <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                      <span>Execution Journey</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenAssessment(lead)}
+                      className="min-h-[44px] px-2.5 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap col-span-2"
+                    >
+                      Resume Assessment
                     </button>
                   </div>
                 </div>
@@ -794,6 +871,14 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                           </button>
                           <button
                             type="button"
+                            onClick={() => handleOpenProjectJourney(lead)}
+                            className="px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                          >
+                            <GitBranch className="w-3.5 h-3.5" />
+                            <span>Journey</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => onOpenAssessment(lead)}
                             className="px-2.5 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                           >
@@ -809,6 +894,166 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           </div>
         </DashboardCard>
       )}
+
+      {/* Execution Journey Tab */}
+      {activeTab === 'journey' && (() => {
+        const activeJourneyProject =
+          leads.find((l) => String(l._id || l.id) === selectedJourneyProjectId) || leads[0] || null;
+
+        return (
+          <div className="space-y-5">
+            <DashboardCard className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 flex-1">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+                  <ListChecks className="w-4 h-4" />
+                </div>
+                {leads.length > 0 ? (
+                  <div className="flex-1 min-w-[220px] max-w-md">
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">
+                      Select Project
+                    </label>
+                    <UISelect
+                      value={String(activeJourneyProject?._id || activeJourneyProject?.id || '')}
+                      onValueChange={(val) => setSelectedJourneyProjectId(val)}
+                      options={leads.map((l) => ({
+                        value: String(l._id || l.id),
+                        label: `${l.projectName || 'Greenfield Project'} (${l.industry || 'General'})`,
+                      }))}
+                      triggerClassName="bg-slate-50 border-slate-200 text-xs font-semibold"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <div className="font-bold text-sm text-slate-900">No Projects Found Yet</div>
+                    <div className="text-xs text-slate-500">Create a project below to generate an industry-specific execution journey.</div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowNewJourneyProjectForm((v) => !v)}
+                className="min-h-10 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{showNewJourneyProjectForm ? 'Close Form' : 'New Project Journey'}</span>
+              </button>
+            </DashboardCard>
+
+            {(showNewJourneyProjectForm || leads.length === 0) && (
+              <DashboardCard className="p-5 sm:p-6">
+                <form onSubmit={handleCreateProjectForJourney} className="space-y-4">
+                  <div>
+                    <h3 className="font-manrope font-bold text-base text-slate-900">
+                      Generate Industry-Specific Execution Journey
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Choose your industry, project type, nature, location, cost, and current stage to load your milestone roadmap.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Project Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={newProjName}
+                        onChange={(e) => setNewProjName(e.target.value)}
+                        placeholder="e.g. Kaveri Dairy Processing Unit"
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">1. Industry *</label>
+                      <UISelect
+                        value={newProjIndustry}
+                        onValueChange={(val) => {
+                          setNewProjIndustry(val);
+                          setNewProjType(getProjectTypesForIndustry(val)[0] || '');
+                        }}
+                        options={Object.keys(INDUSTRY_PROJECT_TYPE_OPTIONS)}
+                        triggerClassName="bg-slate-50 border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">2. Project Type *</label>
+                      <UISelect
+                        value={newProjType}
+                        onValueChange={setNewProjType}
+                        options={getProjectTypesForIndustry(newProjIndustry)}
+                        triggerClassName="bg-slate-50 border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">3. Greenfield / Expansion *</label>
+                      <UISelect
+                        value={newProjNature}
+                        onValueChange={(val) => setNewProjNature(val as ProjectNature)}
+                        options={['Greenfield', 'Expansion']}
+                        triggerClassName="bg-slate-50 border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">5. Estimated Cost (₹ Cr) *</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        required
+                        value={newProjCostCr}
+                        onChange={(e) => setNewProjCostCr(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">6. Current Project Stage *</label>
+                      <UISelect
+                        value={newProjStage}
+                        onValueChange={setNewProjStage}
+                        options={PROJECT_STAGE_OPTIONS}
+                        triggerClassName="bg-slate-50 border-slate-200 text-xs"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-3">
+                      <LocationDropdowns
+                        value={newProjLocation}
+                        onChange={setNewProjLocation}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={creatingJourneyProj}
+                      className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl cursor-pointer disabled:opacity-50"
+                    >
+                      {creatingJourneyProj ? 'Generating Journey...' : 'Create Project & Load Journey'}
+                    </button>
+                  </div>
+                </form>
+              </DashboardCard>
+            )}
+
+            {activeJourneyProject && (
+              <ExecutionJourneyPanel
+                project={activeJourneyProject}
+                onJourneyUpdated={(updatedJourney, meta) => {
+                  setLeads((prev) =>
+                    prev.map((l) =>
+                      String(l._id || l.id) === String(activeJourneyProject._id || activeJourneyProject.id)
+                        ? { ...l, ...(meta || {}), executionJourney: updatedJourney }
+                        : l
+                    )
+                  );
+                }}
+              />
+            )}
+          </div>
+        );
+      })()}
 
       {/* 3. New Appraisal Tab */}
       {activeTab === 'appraisal' && (
@@ -904,7 +1149,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   </div>
                   <p className="text-amber-800 leading-relaxed">
                     {!quotaStatus?.hasPaidMembership
-                      ? 'Upgrade to Promoter Boost (₹2,999 + GST · 2 consultant introductions + 1 Prosync consultation request) or Promoter Plus (₹9,999 + GST · up to 6 introductions including Prosync priority).'
+                      ? 'Upgrade to Promoter Boost (₹3,000 incl. GST · 2 consultant introductions, 1 being Prosync Consulting) or Promoter Plus (₹9,999 incl. GST · up to 6 introductions including Prosync priority).'
                       : 'You have used your included consultant introductions for this validity window. Renew or upgrade your plan to unlock more introductions.'}
                   </p>
                 </div>

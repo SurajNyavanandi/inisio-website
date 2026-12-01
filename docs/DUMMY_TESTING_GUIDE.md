@@ -43,7 +43,7 @@ Admin portals strictly validate allowlisted emails configured in `Backend/config
 | **Assessments** | Matching `INISIO-DUMMY-PRJ-01..03` | Bankability scores (`84`, `90`, `76`), grades (`A`, `A+`, `B+`), DSCR estimates |
 | **Leads** | `INISIO-DUMMY-PRJ-01..04` | Assigned across `dummyca@gmail.com`, `dummydpr@gmail.com`, and `dummyprosync@gmail.com` |
 | **Documents** | 3 metadata records (`Company KYC`, `DPR`, `Financial Model`) | Linked to `dummyuser@gmail.com` projects |
-| **Payments** | `order_dummy_inisio_001` (`captured`, ₹899), `002` (`created`, ₹499) | Membership & assessment pack billing history |
+| **Payments** | `order_dummy_inisio_001` (`captured`, ₹3,000), `002` (`created`, ₹9,999) | Membership & billing history |
 | **Consultations** | 2 bookings (`confirmed` & `pending`) | ProSync Consultations Desk & Admin review |
 | **Contact Enquiries & Messages** | 1 `ContactEnquiry` + 1 `ContactMessage` | Admin Leads / Support queue testing |
 | **Introduction Requests** | 2 requests (`dummyuser` ↔ `dummyca`, `dummyuser` ↔ `ProSync`) | Promoter-to-advisor connection workflow |

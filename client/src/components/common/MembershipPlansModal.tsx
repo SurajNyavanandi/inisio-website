@@ -213,7 +213,7 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close membership plans"
-          className="absolute top-3 right-3 sm:top-5 sm:right-5 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+          className="absolute top-3 right-3 sm:top-5 sm:right-5 min-w-10 min-h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -311,7 +311,7 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-full min-h-[44px] py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              className="w-full min-h-11 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
             >
               Continue to Promoter Workspace
             </button>
@@ -417,7 +417,7 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
               type="button"
               onClick={handleConfirmPayment}
               disabled={processing || !consentChecked}
-              className="w-full min-h-[46px] py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-11.5 py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {processing ? (
                 <>
@@ -489,16 +489,16 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
                             {plan.priceLabel}
                           </span>
                           <span className="text-xs text-slate-500">
-                            {plan.basePriceInr > 0 ? `+ GST · ${plan.validityLabel}` : '· 1 Free Assessment'}
+                            {plan.basePriceInr > 0 ? `Includes GST · ${plan.validityLabel}` : '· 1 Free Assessment'}
                           </span>
                         </div>
                       </div>
 
                       <ul className="space-y-2 pt-1 text-xs text-slate-600">
-                        {plan.basePriceInr === 2999 && (
+                        {plan.id === 'promoter_boost' && (
                           <li className="text-[11px] font-bold text-blue-700">Includes all Free Plan benefits, plus:</li>
                         )}
-                        {plan.basePriceInr === 9999 && (
+                        {plan.id === 'promoter_plus' && (
                           <li className="text-[11px] font-bold text-blue-700">Includes all Promoter Boost benefits, plus:</li>
                         )}
                         {plan.features.map((feature, i) => (
@@ -514,7 +514,7 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSelectPlan(plan)}
-                        className={`w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        className={`w-full min-h-11 py-2.5 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                           isCurrent
                             ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                             : plan.popular

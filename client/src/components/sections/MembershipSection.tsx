@@ -144,19 +144,19 @@ export const MembershipSection: React.FC<MembershipSectionProps> = ({
                         </span>
                         <span className="text-xs text-slate-500 font-medium">
                           {plan.basePriceInr > 0
-                            ? `+ 18% GST · Validity: ${plan.validityLabel}`
+                            ? `Includes GST · Validity: ${plan.validityLabel}`
                             : '· First assessment free'}
                         </span>
                       </div>
                     </div>
 
                     <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
-                      {plan.basePriceInr === 2999 && (
+                      {plan.id === 'promoter_boost' && (
                         <li className="text-xs font-bold text-blue-700 pb-0.5">
                           Includes all Free Plan benefits, plus:
                         </li>
                       )}
-                      {plan.basePriceInr === 9999 && (
+                      {plan.id === 'promoter_plus' && (
                         <li className="text-xs font-bold text-blue-700 pb-0.5">
                           Includes all Promoter Boost benefits, plus:
                         </li>
@@ -206,7 +206,7 @@ export const MembershipSection: React.FC<MembershipSectionProps> = ({
               <ArrowRight className="w-4 h-4 text-blue-600" />
             </button>
             <p className="text-[11px] text-slate-500 max-w-2xl mx-auto">
-              Applicable GST shown clearly at checkout. Membership fees do not include independent CA, DPR, TEV or advisory engagement fees and do not guarantee loan sanction.
+              Prices include GST (GST breakdown shown at checkout). Membership fees do not include independent CA, DPR, TEV or advisory engagement fees and do not guarantee loan sanction.
             </p>
           </div>
         )}

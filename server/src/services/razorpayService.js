@@ -41,6 +41,7 @@ export const createOrder = async ({
   planId = '',
   planName = 'Promoter Boost',
   billingCycle = 'quarterly',
+  quantity = 1,
   consentAccepted = false,
   notes = {},
 }) => {
@@ -53,8 +54,10 @@ export const createOrder = async ({
   let resolvedPlanId = planId || itemId || '';
   let resolvedPlanName = planName;
   let resolvedBillingCycle = billingCycle;
+  let resolvedAudience = 'promoter';
+  let resolvedQuantity = 1;
 
-  // Enforce authoritative server-side pricing and GST separation for memberships
+  // Enforce authoritative server-side pricing and GST separation for memberships (Promoter & CA separated)
   if (itemType === 'membership') {
     if (!consentAccepted) {
       const error = new Error(
@@ -64,7 +67,7 @@ export const createOrder = async ({
       throw error;
     }
 
-    const pricing = calculatePlanPricing(planId || itemId || planName);
+    const pricing = calculatePlanPricing(planId || itemId || planName, { quantity });
     if (pricing.totalPayableInr <= 0) {
       const error = new Error('Selected plan is free and does not require checkout.');
       error.statusCode = 400;
@@ -74,6 +77,8 @@ export const createOrder = async ({
     resolvedPlanId = pricing.planId;
     resolvedPlanName = pricing.planName;
     resolvedBillingCycle = pricing.billingCycle;
+    resolvedAudience = pricing.audience;
+    resolvedQuantity = pricing.quantity || 1;
     baseAmount = pricing.basePriceInr;
     gstRate = pricing.gstRate;
     gstAmount = pricing.gstAmountInr;
@@ -151,6 +156,8 @@ export const createOrder = async ({
     receipt,
     notes: {
       ...notes,
+      audience: resolvedAudience,
+      quantity: resolvedQuantity,
       baseAmount,
       gstAmount,
       totalPayableInr,
@@ -281,7 +288,7 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
     ? new Date(now.getTime() + resolvedPlan.validityDays * 86400000)
     : null;
 
-  if (!alreadyCaptured && cleanEmail && resolvedPlan.id !== 'free_plan') {
+  if (!alreadyCaptured && cleanEmail && resolvedPlan.id !== 'free_plan' && resolvedPlan.id !== 'ca_founding_free') {
     const membershipFields = {
       membershipPlanId: resolvedPlan.id,
       membershipTier: resolvedPlan.name,

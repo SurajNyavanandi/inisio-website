@@ -20,7 +20,16 @@ export interface AuthUser {
   phone?: string;
   token?: string;
   id?: string;
-  membershipPlanId?: 'free_plan' | 'promoter_boost' | 'promoter_plus';
+  membershipPlanId?:
+    | 'free_plan'
+    | 'promoter_boost'
+    | 'promoter_plus'
+    | 'ca_founding_free'
+    | 'ca_city_3m'
+    | 'ca_city_6m'
+    | 'ca_city_12m'
+    | 'ca_state_annual'
+    | 'ca_pan_india_annual';
   membershipPlan?: string;
   membershipTier?: string;
   membershipStatus?: 'Free Plan' | 'Active' | 'Expiring Soon' | 'Expired';

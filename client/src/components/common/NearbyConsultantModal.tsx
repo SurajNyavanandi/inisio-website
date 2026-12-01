@@ -180,7 +180,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
     if (needsMembershipUpgrade) {
       if (onOpenMembership) {
         onOpenMembership(
-          'Upgrade to Promoter Boost (₹2,999) or Promoter Plus (₹9,999) to unlock consultant introductions and call center coordination.',
+          'Upgrade to Promoter Boost (₹3,000) or Promoter Plus (₹9,999) to unlock consultant introductions and call center coordination.',
           'promoter_boost'
         );
       }
@@ -241,7 +241,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close consultant modal"
-          className="absolute top-3 right-3 sm:top-5 sm:right-5 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+          className="absolute top-3 right-3 sm:top-5 sm:right-5 min-w-10 min-h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -299,7 +299,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                         .catch(() => {});
                     }
                   }}
-                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto min-h-11 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2"
                 >
                   <MessageSquare className="w-4 h-4" />
                   <span>Share Details with CA via WhatsApp</span>
@@ -308,7 +308,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-11 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
               >
                 Done
               </button>
@@ -391,7 +391,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                 Select Onboarded Professional
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[240px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-60 overflow-y-auto pr-1">
                 {consultants.map((c) => {
                   const active = selectedConsultant?.id === c.id;
                   return (
@@ -498,7 +498,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                   <p className="text-xs text-slate-600">
                     {quota?.hasPaidMembership
                       ? 'You have used the introductions included in your current plan. Upgrade to Promoter Plus for more introductions.'
-                      : 'Free Plan includes 1 project assessment. Upgrade to Promoter Boost (₹2,999 + GST) or Promoter Plus (₹9,999 + GST) to unlock consultant introductions.'}
+                      : 'Free Plan includes 1 project assessment. Upgrade to Promoter Boost (₹3,000 incl. GST) or Promoter Plus (₹9,999 incl. GST) to unlock consultant introductions.'}
                   </p>
                 </div>
                 {onOpenMembership && (
@@ -510,7 +510,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                         quota?.planId === 'promoter_boost' ? 'promoter_plus' : 'promoter_boost'
                       )
                     }
-                    className="min-h-[42px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="min-h-10.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <span>Pay Membership &amp; Connect</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -606,7 +606,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                 <button
                   type="submit"
                   disabled={submitting || checkingQuota}
-                  className="w-full min-h-[44px] py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-11 py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

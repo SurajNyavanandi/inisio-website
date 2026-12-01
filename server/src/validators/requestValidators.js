@@ -136,6 +136,7 @@ export const createOrderSchema = z
     itemId: z.string().max(100).optional(),
     planName: z.string().max(120).optional(),
     billingCycle: z.string().max(40).optional(),
+    quantity: z.coerce.number().int().min(1).max(36).optional(),
   })
   .passthrough();
 
@@ -328,6 +329,40 @@ export const leadProgressSchema = z
   })
   .strict();
 
+export const journeyActionSchema = z
+  .object({
+    action: z.enum(['update_milestone', 'add_milestone', 'switch_template']),
+    milestoneId: z.string().trim().max(160).optional(),
+    status: z.enum(['Not Started', 'In Progress', 'Completed', 'Delayed', 'Blocked', 'Not Applicable']).optional(),
+    plannedStartDate: z.string().trim().max(40).optional(),
+    plannedCompletionDate: z.string().trim().max(40).optional(),
+    actualCompletionDate: z.string().trim().max(60).optional(),
+    responsiblePerson: z.string().trim().max(160).optional(),
+    assignedAdvisor: z.string().trim().max(160).optional(),
+    notApplicableReason: z.string().trim().max(500).optional(),
+    weight: z.coerce.number().min(0.1).max(20).optional(),
+    newComment: z.string().trim().max(2000).optional(),
+    supportingDocument: z
+      .object({
+        documentId: z.string().trim().max(160).optional(),
+        fileName: z.string().trim().min(1).max(260),
+        category: z.string().trim().max(100).optional(),
+        fileUrl: z.string().trim().max(500).optional(),
+      })
+      .optional(),
+    title: z.string().trim().max(220).optional(),
+    description: z.string().trim().max(1200).optional(),
+    stage: z.string().trim().max(120).optional(),
+    industry: z.string().trim().max(160).optional(),
+    projectType: z.string().trim().max(160).optional(),
+    projectNature: z.enum(['Greenfield', 'Expansion']).optional(),
+    location: z.string().trim().max(160).optional(),
+    estimatedCostCr: z.coerce.number().min(0).max(100000).optional(),
+    confirmChange: z.boolean().optional(),
+    reason: z.string().trim().max(400).optional(),
+  })
+  .strict();
+
 export const promoterFundAssistanceSchema = z
   .object({
     fullName: z.string().trim().min(2).max(120).optional(),
@@ -438,6 +473,7 @@ export default {
   notificationCreateSchema,
   leadAssignSchema,
   leadProgressSchema,
+  journeyActionSchema,
   promoterFundAssistanceSchema,
   validateBody,
   validateIndianPhone,

@@ -20,6 +20,14 @@ import {
   normalizeMobile10,
   normalizeProjectName,
 } from '../utils/assessmentQuota.js';
+import {
+  buildInitialJourney,
+  mergeJourneyTemplate,
+  applyMilestoneUpdateToJourney,
+  addCustomMilestoneToJourney,
+  hydrateOrBuildJourneyForRecord,
+  persistRecordJourney,
+} from './executionJourneyService.js';
 
 let memoryLeads = [];
 
@@ -157,6 +165,9 @@ const mapProjectToLead = (p) => ({
   email: p.email || '',
   projectName: p.projectName || 'Greenfield Project',
   industry: p.industry || 'Manufacturing',
+  projectType: p.projectType || '',
+  projectNature: p.projectNature || 'Greenfield',
+  currentProjectStage: p.currentProjectStage || 'Project Planning',
   location: p.location || 'India',
   totalCostCr: p.capexCr ?? 0,
   loanRequiredCr: p.loanCr ?? 0,
@@ -189,6 +200,7 @@ const mapProjectToLead = (p) => ({
   checklistFileName: p.checklistFileName || '',
   documents: p.documents || {},
   isFunded: Boolean(p.isFunded),
+  executionJourney: p.executionJourney || null,
   successProbability: p.isFunded ? 100 : 25,
   recordType: 'project',
   createdAt: p.createdAt || new Date(),
@@ -425,6 +437,19 @@ export const createLead = async (rawLeadData, userOrId = null) => {
 
   const isAssessmentSubmission = isAssessmentLeadRecord(leadData);
 
+  if (!leadData.executionJourney && (isAssessmentSubmission || leadData.projectType || leadData.industry)) {
+    leadData.executionJourney = buildInitialJourney({
+      industry: leadData.industry || '',
+      projectType: leadData.projectType || '',
+      projectNature: leadData.projectNature || 'Greenfield',
+      location: leadData.location || 'India',
+      estimatedCostCr: leadData.totalCostCr ?? leadData.projectCost ?? 0,
+      currentProjectStage: leadData.currentProjectStage || leadData.stage || 'Project Planning',
+      actorName: leadData.fullName || userObj?.name || 'Promoter',
+      assessmentCompleted: Boolean(leadData.assessmentCompleted),
+    });
+  }
+
   // 1. Idempotent upsert check (prevent duplicate rows on Back/Edit/Re-submit/PDF download)
   if (isDBConnected()) {
     try {
@@ -478,8 +503,10 @@ export const createLead = async (rawLeadData, userOrId = null) => {
       }
 
       if (existingLead) {
+        const preservedJourney = existingLead.executionJourney || leadData.executionJourney;
         Object.assign(existingLead, {
           ...leadData,
+          ...(preservedJourney ? { executionJourney: preservedJourney } : {}),
           userId: userId || existingLead.userId || null,
           clientProjectId: clientProjectId || existingLead.clientProjectId || '',
           timestamp: new Date(),
@@ -649,6 +676,10 @@ const applyUpdatesToProjectPayload = (updates) => {
   if (updates.fullName !== undefined) mapped.promoterName = updates.fullName;
   if (updates.projectName !== undefined) mapped.projectName = updates.projectName;
   if (updates.industry !== undefined) mapped.industry = updates.industry;
+  if (updates.projectType !== undefined) mapped.projectType = updates.projectType;
+  if (updates.projectNature !== undefined) mapped.projectNature = updates.projectNature;
+  if (updates.currentProjectStage !== undefined) mapped.currentProjectStage = updates.currentProjectStage;
+  if (updates.executionJourney !== undefined) mapped.executionJourney = updates.executionJourney;
   if (updates.location !== undefined) mapped.location = updates.location;
   if (updates.email !== undefined) mapped.email = updates.email;
   if (updates.mobile !== undefined || updates.phone !== undefined) mapped.mobile = updates.mobile ?? updates.phone;
@@ -1196,6 +1227,135 @@ export const requestPromoterFundAssistance = async (payload = {}, requester = nu
   };
 };
 
+const findAuthorizedJourneyRecord = async (id, requester = null) => {
+  if (!requester) {
+    const error = new Error('Authentication required to access execution journey');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  if (isDBConnected() && mongoose.Types.ObjectId.isValid(id)) {
+    const lead = await Lead.findById(id).lean();
+    if (lead) {
+      if (!canAccessLead(lead, requester)) {
+        const error = new Error('Access denied. You do not have permission to view this project journey.');
+        error.statusCode = 403;
+        throw error;
+      }
+      return { recordType: 'lead', record: lead };
+    }
+    const proj = await Project.findById(id).lean();
+    if (proj) {
+      const mapped = mapProjectToLead(proj);
+      if (!canAccessLead(mapped, requester)) {
+        const error = new Error('Access denied. You do not have permission to view this project journey.');
+        error.statusCode = 403;
+        throw error;
+      }
+      return { recordType: 'project', record: proj };
+    }
+  }
+
+  const memLead = memoryLeads.find((l) => String(l._id || l.id) === String(id));
+  if (memLead) {
+    if (!canAccessLead(memLead, requester)) {
+      const error = new Error('Access denied. You do not have permission to view this project journey.');
+      error.statusCode = 403;
+      throw error;
+    }
+    return { recordType: 'lead', record: memLead };
+  }
+
+  const memProj = getMemoryProjects().find((p) => String(p._id || p.id) === String(id));
+  if (memProj) {
+    if (!canAccessLead(mapProjectToLead(memProj), requester)) {
+      const error = new Error('Access denied. You do not have permission to view this project journey.');
+      error.statusCode = 403;
+      throw error;
+    }
+    return { recordType: 'project', record: memProj };
+  }
+
+  const error = new Error('Project record not found');
+  error.statusCode = 404;
+  throw error;
+};
+
+export const getProjectExecutionJourney = async (id, requester = null) => {
+  const { recordType, record } = await findAuthorizedJourneyRecord(id, requester);
+  const hadStoredJourney = Boolean(record?.executionJourney?.milestones?.length);
+  const journey = hydrateOrBuildJourneyForRecord(
+    recordType === 'project' ? mapProjectToLead(record) : record,
+    requester?.name || requester?.email || 'Promoter'
+  );
+
+  if (!hadStoredJourney) {
+    await persistRecordJourney({
+      recordType,
+      record,
+      journey,
+      memoryLeads,
+      memoryProjects: getMemoryProjects(),
+    });
+  }
+
+  return journey;
+};
+
+export const updateProjectExecutionJourney = async (id, payload = {}, requester = null) => {
+  if (requester?.role === 'superadmin') {
+    const error = new Error('Super Admin has view-only permissions. Updating execution milestones requires an active promoter, advisor, or admin account.');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const { recordType, record } = await findAuthorizedJourneyRecord(id, requester);
+  const currentJourney = hydrateOrBuildJourneyForRecord(
+    recordType === 'project' ? mapProjectToLead(record) : record,
+    requester?.name || requester?.email || 'Promoter'
+  );
+
+  let nextJourney = currentJourney;
+  const recordUpdates = {};
+
+  if (payload.action === 'update_milestone') {
+    nextJourney = applyMilestoneUpdateToJourney(currentJourney, payload, requester);
+  } else if (payload.action === 'add_milestone') {
+    nextJourney = addCustomMilestoneToJourney(currentJourney, payload, requester);
+  } else if (payload.action === 'switch_template') {
+    if (!payload.confirmChange) {
+      const error = new Error('Please confirm replacing the active execution journey template before switching sector or project type.');
+      error.statusCode = 400;
+      throw error;
+    }
+    nextJourney = mergeJourneyTemplate({
+      existingJourney: currentJourney,
+      industry: payload.industry ?? record.industry,
+      projectType: payload.projectType ?? record.projectType,
+      projectNature: payload.projectNature ?? record.projectNature ?? 'Greenfield',
+      location: payload.location ?? record.location,
+      estimatedCostCr: payload.estimatedCostCr ?? record.totalCostCr ?? record.capexCr ?? 0,
+      actorName: requester?.name || requester?.email || 'Promoter',
+      reason: payload.reason || 'Promoter confirmed sector/template change',
+    });
+    if (payload.industry) recordUpdates.industry = payload.industry;
+    if (payload.projectType) recordUpdates.projectType = payload.projectType;
+    if (payload.projectNature) recordUpdates.projectNature = payload.projectNature;
+    if (payload.location) recordUpdates.location = payload.location;
+  }
+
+  await persistRecordJourney({
+    recordType,
+    record,
+    journey: nextJourney,
+    updatedFields: recordUpdates,
+    memoryLeads,
+    memoryProjects: getMemoryProjects(),
+  });
+
+  return nextJourney;
+};
+
 export default {
   getMemoryLeads,
   getAllLeads,
@@ -1207,4 +1367,6 @@ export default {
   deleteLead,
   clearAllLeads,
   requestPromoterFundAssistance,
+  getProjectExecutionJourney,
+  updateProjectExecutionJourney,
 };

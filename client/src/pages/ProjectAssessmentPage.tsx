@@ -16,6 +16,12 @@ import {
   validateRequiredText,
   validateStrongPassword,
 } from '../utils/validation';
+import {
+  PROJECT_STAGE_OPTIONS,
+  getProjectTypesForIndustry,
+  ProjectNature,
+} from '../utils/executionJourney';
+import { ExecutionJourneyPanel } from '../components/common/ExecutionJourneyPanel';
 import { DetailedRiskProfileForm, DetailedRiskProfileData } from '../components/sections/DetailedRiskProfileForm';
 import { calculateComprehensiveRiskScore } from '../utils/underwritingScorer';
 import { updateLeadRecord, saveLeadRecord } from '../utils/leadStore';
@@ -87,7 +93,8 @@ import {
   Trash2,
   X,
   Mail,
-  Phone
+  Phone,
+  GitBranch
 } from 'lucide-react';
 
 interface ProjectAssessmentPageProps {
@@ -425,9 +432,15 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
     totalMeansOfFinance: ''
   });
 
+  const [showPostResultJourney, setShowPostResultJourney] = useState<boolean>(false);
+  const [savedProjectForJourney, setSavedProjectForJourney] = useState<any>(editingProject || null);
+
   const [formData, setFormData] = useState({
     projectName: '',
     industry: defaultIndustry || '',
+    projectType: defaultIndustry ? getProjectTypesForIndustry(defaultIndustry)[0] || '' : '',
+    projectNature: 'Greenfield' as ProjectNature,
+    currentProjectStage: 'Project Planning',
     location: '',
     totalCostCr: '',
     promoterContribCr: '',
@@ -612,9 +625,14 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
         ? Math.max(0, projCost - projContrib)
         : 0;
 
+      const editInd = editingProject.industry || defaultIndustry || '';
+      setSavedProjectForJourney(editingProject);
       setFormData({
         projectName: editingProject.projectName || '',
-        industry: editingProject.industry || defaultIndustry || '',
+        industry: editInd,
+        projectType: editingProject.projectType || getProjectTypesForIndustry(editInd)[0] || '',
+        projectNature: editingProject.projectNature === 'Expansion' ? 'Expansion' : 'Greenfield',
+        currentProjectStage: editingProject.currentProjectStage || editingProject.stage || 'Project Planning',
         location: editingProject.location || '',
         totalCostCr: projCost > 0 ? String(projCost) : '',
         promoterContribCr: Number.isFinite(rawProjContrib) ? String(projContrib) : '',
@@ -890,6 +908,9 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
     setFormData({
       projectName: '',
       industry: defaultIndustry || '',
+      projectType: defaultIndustry ? getProjectTypesForIndustry(defaultIndustry)[0] || '' : '',
+      projectNature: 'Greenfield',
+      currentProjectStage: 'Project Planning',
       location: '',
       totalCostCr: '',
       promoterContribCr: '',
@@ -1198,6 +1219,9 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
       email: formData.email,
       projectName: formData.projectName || 'Greenfield Project',
       industry: formData.industry,
+      projectType: formData.projectType,
+      projectNature: formData.projectNature,
+      currentProjectStage: formData.currentProjectStage,
       location: formData.location,
 
       // Exact Reconciled Financials & Breakdown
@@ -1329,6 +1353,9 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
         clientProjectId: clientProjectIdRef.current,
         projectName: formData.projectName || 'Greenfield Project',
         industry: formData.industry,
+        projectType: formData.projectType,
+        projectNature: formData.projectNature,
+        currentProjectStage: formData.currentProjectStage,
         location: formData.location,
         totalCostCr: financials.totalProjectCost || formData.totalCostCr,
         promoterContribCr: financials.promoterContributionCr || formData.promoterContribCr,
@@ -1367,6 +1394,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
             });
             setCreatedProjectId(saved.id);
             createdProjectIdRef.current = saved.id;
+            setSavedProjectForJourney(saved);
             recordAssessmentCompletion(loggedUser.email);
             clearAssessmentDraft(loggedUser.email);
           } finally {
@@ -1768,6 +1796,9 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
       clientProjectId: clientProjectIdRef.current,
       projectName: formData.projectName || 'Greenfield Project',
       industry: formData.industry,
+      projectType: formData.projectType,
+      projectNature: formData.projectNature,
+      currentProjectStage: formData.currentProjectStage,
       location: formData.location,
       totalCostCr: updatedFinancials.totalProjectCost,
       promoterContribCr: updatedFinancials.promoterContributionCr || formData.promoterContribCr,
@@ -1812,6 +1843,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
           });
           setCreatedProjectId(saved.id);
           createdProjectIdRef.current = saved.id;
+          setSavedProjectForJourney(saved);
         } finally {
           isSavingRef.current = false;
         }
@@ -1903,6 +1935,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
           });
           setCreatedProjectId(saved.id);
           createdProjectIdRef.current = saved.id;
+          setSavedProjectForJourney(saved);
         } finally {
           isSavingRef.current = false;
         }
@@ -1944,6 +1977,9 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
       clientProjectId: clientProjectIdRef.current,
       projectName: formData.projectName || 'Greenfield Project',
       industry: formData.industry,
+      projectType: formData.projectType,
+      projectNature: formData.projectNature,
+      currentProjectStage: formData.currentProjectStage,
       location: formData.location,
       totalCostCr: formData.totalCostCr,
       promoterContribCr: formData.promoterContribCr,
@@ -1981,6 +2017,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
           });
           setCreatedProjectId(saved.id);
           createdProjectIdRef.current = saved.id;
+          setSavedProjectForJourney(saved);
         } finally {
           isSavingRef.current = false;
         }
@@ -2559,7 +2596,14 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
                       </label>
                       <UISelect
                         value={formData.industry}
-                        onValueChange={(val) => setFormData((prev) => ({ ...prev, industry: val }))}
+                        onValueChange={(val) => {
+                          const suggestedTypes = getProjectTypesForIndustry(val);
+                          setFormData((prev) => ({
+                            ...prev,
+                            industry: val,
+                            projectType: suggestedTypes[0] || '',
+                          }));
+                        }}
                         placeholder="Select Industry / Sector"
                         options={[
                           'Renewable Energy & CBG / Bio-Gas',
@@ -2579,6 +2623,47 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
                           'Data Centers & Tech Parks',
                           'Other Greenfield Sector'
                         ]}
+                        triggerClassName="bg-gray-50 border-gray-200 text-xs font-medium"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1">
+                        Project Type <span className="text-slate-400 font-normal">(For Execution Journey)</span>
+                      </label>
+                      <UISelect
+                        value={formData.projectType}
+                        onValueChange={(val) => setFormData((prev) => ({ ...prev, projectType: val }))}
+                        placeholder="Select Project Type"
+                        options={getProjectTypesForIndustry(formData.industry)}
+                        triggerClassName="bg-gray-50 border-gray-200 text-xs font-medium"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1">
+                        Project Nature
+                      </label>
+                      <UISelect
+                        value={formData.projectNature}
+                        onValueChange={(val) =>
+                          setFormData((prev) => ({ ...prev, projectNature: val as ProjectNature }))
+                        }
+                        options={['Greenfield', 'Expansion']}
+                        triggerClassName="bg-gray-50 border-gray-200 text-xs font-medium"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-bold text-gray-700 mb-1">
+                        Current Project Stage
+                      </label>
+                      <UISelect
+                        value={formData.currentProjectStage}
+                        onValueChange={(val) =>
+                          setFormData((prev) => ({ ...prev, currentProjectStage: val }))
+                        }
+                        options={PROJECT_STAGE_OPTIONS}
                         triggerClassName="bg-gray-50 border-gray-200 text-xs font-medium"
                       />
                     </div>
@@ -4861,6 +4946,73 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
                   </div>
                 </div>
               </div>
+
+              {/* Industry-Specific Project Execution Journey Access */}
+              {(editingProject?.id || editingProject?._id || createdProjectIdRef.current || createdProjectId || savedProjectForJourney) && (
+                <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
+                        <GitBranch className="w-3.5 h-3.5" />
+                        <span>Industry Execution Roadmap</span>
+                      </div>
+                      <h3 className="text-lg font-extrabold text-slate-900 font-manrope">
+                        Track Your Project Execution Journey
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        Generated automatically for {formData.industry || 'your sector'} ({formData.projectType || formData.projectNature}) — update milestones, upload approvals, and track progress through commercial commencement.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setShowPostResultJourney((prev) => !prev)}
+                        className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
+                      >
+                        {showPostResultJourney ? 'Hide Execution Timeline' : 'Open Execution Journey'}
+                      </button>
+                      {onNavigateToDashboard && (
+                        <button
+                          type="button"
+                          onClick={onNavigateToDashboard}
+                          className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl cursor-pointer transition-colors"
+                        >
+                          Manage in Dashboard
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {showPostResultJourney && (
+                    <div className="pt-2 border-t border-slate-200">
+                      <ExecutionJourneyPanel
+                        project={{
+                          ...(savedProjectForJourney || editingProject || {}),
+                          id: String(editingProject?.id || editingProject?._id || createdProjectIdRef.current || createdProjectId || savedProjectForJourney?.id || ''),
+                          _id: editingProject?._id || createdProjectIdRef.current || createdProjectId || savedProjectForJourney?._id,
+                          projectName: formData.projectName || 'Greenfield Project',
+                          industry: formData.industry,
+                          projectType: formData.projectType,
+                          projectNature: formData.projectNature,
+                          currentProjectStage: formData.currentProjectStage,
+                          location: formData.location,
+                          fullName: formData.fullName || activeUser?.name || 'Promoter',
+                          email: formData.email || activeUser?.email || '',
+                          phone: formData.mobile || activeUser?.phone || '',
+                          createdAt: savedProjectForJourney?.createdAt || new Date().toISOString(),
+                        }}
+                        onJourneyUpdated={(updatedJourney, meta) => {
+                          setSavedProjectForJourney((prev: any) => ({
+                            ...(prev || {}),
+                            ...(meta || {}),
+                            executionJourney: updatedJourney,
+                          }));
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Get Assistance — Nearby CA / Consultant Card */}
               <div className="bg-linear-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-500/30 relative overflow-hidden">

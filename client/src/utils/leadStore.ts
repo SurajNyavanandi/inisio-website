@@ -11,6 +11,10 @@ export interface LeadRecord {
   mobile?: string;
   projectName?: string;
   industry?: string;
+  projectType?: string;
+  projectNature?: 'Greenfield' | 'Expansion';
+  currentProjectStage?: string;
+  executionJourney?: any;
   location?: string;
   projectCost?: number | string;
   totalCostCr?: number | string;
@@ -119,6 +123,10 @@ export function normalizeLead(item: any): LeadRecord {
     mobile: item.mobile || item.phone || '',
     projectName: item.projectName || '',
     industry: item.industry || '',
+    projectType: item.projectType || '',
+    projectNature: item.projectNature === 'Expansion' ? 'Expansion' : 'Greenfield',
+    currentProjectStage: item.currentProjectStage || '',
+    executionJourney: item.executionJourney || undefined,
     location: item.location || '',
     projectCost,
     totalCostCr: projectCost,

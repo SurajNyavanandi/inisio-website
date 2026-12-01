@@ -35,6 +35,21 @@ const projectSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Industry category is required'],
     },
+    projectType: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    projectNature: {
+      type: String,
+      enum: ['Greenfield', 'Expansion'],
+      default: 'Greenfield',
+    },
+    currentProjectStage: {
+      type: String,
+      default: 'Project Planning',
+      trim: true,
+    },
     location: {
       type: String,
       default: 'India',
@@ -138,6 +153,10 @@ const projectSchema = new mongoose.Schema(
     isFunded: {
       type: Boolean,
       default: false,
+    },
+    executionJourney: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
     },
   },
   {

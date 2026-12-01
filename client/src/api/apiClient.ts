@@ -310,6 +310,13 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(data),
       }),
+    getJourneyTemplates: () => request<any[]>('/leads/journey-templates'),
+    getJourney: (id: string) => request<any>(`/leads/${id}/journey`),
+    updateJourney: (id: string, payload: any) =>
+      request<any>(`/leads/${id}/journey`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
   },
 
   // Consultations & Consultant Introductions

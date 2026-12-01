@@ -39,6 +39,21 @@ const leadSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    projectType: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    projectNature: {
+      type: String,
+      enum: ['Greenfield', 'Expansion'],
+      default: 'Greenfield',
+    },
+    currentProjectStage: {
+      type: String,
+      default: 'Project Planning',
+      trim: true,
+    },
     location: {
       type: String,
       default: '',
@@ -288,6 +303,10 @@ const leadSchema = new mongoose.Schema(
     leadTags: {
       type: [String],
       default: [],
+    },
+    executionJourney: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
     },
     timestamp: {
       type: Date,

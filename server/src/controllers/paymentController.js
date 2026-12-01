@@ -7,7 +7,12 @@ import {
 } from '../services/razorpayService.js';
 import { getRazorpayConfig } from '../config/razorpay.js';
 import { sendSuccess, sendError } from '../utils/responseHandler.js';
-import { MEMBERSHIP_PLANS_LIST, GST_RATE } from '../utils/membershipPlans.js';
+import {
+  PROMOTER_PLANS_LIST,
+  CA_PLANS_LIST,
+  MEMBERSHIP_PLANS_LIST,
+  GST_RATE,
+} from '../utils/membershipPlans.js';
 import { checkUserAssessmentQuota } from '../utils/assessmentQuota.js';
 import { getMemoryLeads } from '../services/leadService.js';
 import { getMemoryProjects } from '../services/projectService.js';
@@ -35,7 +40,9 @@ export const getGatewayConfig = async (req, res, next) => {
         gstPercentage: Math.round(GST_RATE * 100),
         merchantName: 'Inisio Advisory Platform',
         themeColor: '#2563EB',
-        plans: MEMBERSHIP_PLANS_LIST,
+        plans: PROMOTER_PLANS_LIST,
+        promoterPlans: PROMOTER_PLANS_LIST,
+        caPlans: CA_PLANS_LIST,
       },
       'Payment gateway configuration retrieved'
     );
@@ -106,6 +113,7 @@ export const createCheckoutOrder = async (req, res, next) => {
       planId,
       planName,
       billingCycle,
+      quantity,
       consentAccepted,
       notes,
     } = req.body;
@@ -125,6 +133,7 @@ export const createCheckoutOrder = async (req, res, next) => {
       planId,
       planName,
       billingCycle,
+      quantity,
       consentAccepted,
       notes,
     });

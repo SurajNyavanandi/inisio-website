@@ -10,6 +10,7 @@ import { getMemoryPaymentsByUser } from './memoryPaymentStore.js';
 import { findMemoryUserByEmail, findMemoryUserById } from './memoryUserStore.js';
 import {
   MEMBERSHIP_PLAN_CATALOG,
+  CA_PLAN_CATALOG,
   resolvePlanDefinition,
   computeMembershipStatusLabel,
 } from './membershipPlans.js';
@@ -64,7 +65,7 @@ export const isPrivilegedRole = (role) =>
 export const isPaidMembershipTier = (tier) => {
   const clean = String(tier || '').trim().toLowerCase();
   if (!clean) return false;
-  return !FREE_TIER_NAMES.has(clean);
+  return !FREE_TIER_NAMES.has(clean) && clean !== 'ca_founding_free' && clean !== 'founding ca offer (free plan)';
 };
 
 /**
@@ -160,16 +161,20 @@ export const resolveUserMembership = async ({ user, email }) => {
   const cleanEmail = normalizeEmail(user?.email || email);
   const userId = user?._id || user?.id || null;
 
-  let planId = 'free_plan';
-  let membershipTier = MEMBERSHIP_PLAN_CATALOG.free_plan.name;
+  const cleanRole = String(user?.role || '').trim().toLowerCase();
+  const isCaRole = cleanRole === 'ca';
+  const defaultFreePlan = isCaRole ? CA_PLAN_CATALOG.ca_founding_free : MEMBERSHIP_PLAN_CATALOG.free_plan;
+
+  let planId = defaultFreePlan.id;
+  let membershipTier = defaultFreePlan.name;
   let activatedAt = null;
   let expiresAt = null;
 
   const applyRecord = (rec) => {
     if (!rec) return;
     const rawTier = rec.membershipPlanId || rec.membershipTier || rec.membershipPlan || rec.planName;
-    const resolved = resolvePlanDefinition(rawTier);
-    if (resolved.id !== 'free_plan') {
+    const resolved = resolvePlanDefinition(rawTier, isCaRole ? 'ca' : null);
+    if (resolved.id !== 'free_plan' && resolved.id !== 'ca_founding_free') {
       planId = resolved.id;
       membershipTier = resolved.name;
       activatedAt = rec.membershipActivatedAt || rec.createdAt || activatedAt;
@@ -232,7 +237,7 @@ export const resolveUserMembership = async ({ user, email }) => {
     }
   }
 
-  if (planId === 'free_plan') {
+  if (planId === 'free_plan' || planId === 'ca_founding_free') {
     const memUser =
       (userId && findMemoryUserById(userId)) || (cleanEmail && findMemoryUserByEmail(cleanEmail));
     if (memUser && isPaidMembershipTier(memUser.membershipPlanId || memUser.membershipTier)) {
@@ -254,14 +259,16 @@ export const resolveUserMembership = async ({ user, email }) => {
 
   // Condition #7: When paid membership is expired, revert active limits back to Free Plan (preserving all historical records!)
   const activePlan = statusInfo.isPaidActive
-    ? resolvePlanDefinition(planId)
-    : MEMBERSHIP_PLAN_CATALOG.free_plan;
+    ? resolvePlanDefinition(planId, isCaRole ? 'ca' : null)
+    : defaultFreePlan;
 
   return {
     planId,
     activePlanId: activePlan.id,
+    audience: activePlan.audience || (isCaRole ? 'ca' : 'promoter'),
     hasPaidMembership: statusInfo.isPaidActive,
-    membershipTier: planId === 'free_plan' ? MEMBERSHIP_PLAN_CATALOG.free_plan.name : membershipTier,
+    membershipTier:
+      planId === 'free_plan' || planId === 'ca_founding_free' ? defaultFreePlan.name : membershipTier,
     statusLabel: statusInfo.statusLabel,
     isExpired: statusInfo.isExpired,
     isExpiringSoon: statusInfo.isExpiringSoon,
@@ -270,9 +277,11 @@ export const resolveUserMembership = async ({ user, email }) => {
     expiresAt,
     autoRenew: false,
     assessmentsLimit: activePlan.assessmentsLimit,
-    consultantIntroLimit: activePlan.consultantIntroLimit,
-    prosyncIntroLimit: activePlan.prosyncIntroLimit,
-    totalIntroLimit: activePlan.totalIntroLimit,
+    consultantIntroLimit: activePlan.consultantIntroLimit ?? 0,
+    prosyncIntroLimit: activePlan.prosyncIntroLimit ?? 0,
+    totalIntroLimit: activePlan.totalIntroLimit ?? 0,
+    coverage: activePlan.coverage || null,
+    leadPriority: activePlan.leadPriority || null,
   };
 };
 
