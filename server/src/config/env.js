@@ -117,7 +117,7 @@ const validPort = !isNaN(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? 
 const corsOriginRaw =
   process.env.CORS_ORIGIN ||
   process.env.ALLOWED_ORIGINS ||
-  (isProduction ? 'https://inisio.vercel.app,https://inisio.onrender.com' : 'http://localhost:5173,http://localhost:5174,http://localhost:5000');
+  (isProduction ? 'https://inisio.in,https://www.inisio.in,https://inisio.vercel.app,https://inisio.onrender.com' : 'http://localhost:5173,http://localhost:5174,http://localhost:5000');
 const allowedOrigins = corsOriginRaw === '*'
   ? ['*']
   : corsOriginRaw.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
