@@ -83,8 +83,10 @@ async function startServer() {
   app.use(errorHandler);
 
   server = app.listen(PORT, '0.0.0.0', () => {
-    logger.info(`Inisio Server REST API running on port ${PORT} (${config.NODE_ENV})`);
-    logger.info(`Health Check: http://localhost:${PORT}/health`);
+    const addr = server.address();
+    const actualPort = typeof addr === 'object' && addr ? addr.port : PORT;
+    logger.info(`Inisio Server REST API running on port ${actualPort} (${config.NODE_ENV})`);
+    logger.info(`Health Check: http://localhost:${actualPort}/health`);
   });
 }
 

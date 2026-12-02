@@ -166,10 +166,11 @@ const projectSchema = new mongoose.Schema(
 
 // Indexes for filters, sorts, and lookups
 projectSchema.index({ clientProjectId: 1 }, { sparse: true });
-projectSchema.index({ userId: 1 });
-projectSchema.index({ email: 1 });
+projectSchema.index({ userId: 1, createdAt: -1 });
+projectSchema.index({ email: 1, createdAt: -1 });
 projectSchema.index({ mobile: 1 });
 projectSchema.index({ status: 1 });
+projectSchema.index({ industry: 1 });
 projectSchema.index({ assignedCA: 1 });
 projectSchema.index({ createdAt: -1 });
 projectSchema.index({ updatedAt: -1 });

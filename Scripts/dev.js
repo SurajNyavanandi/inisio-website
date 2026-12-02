@@ -230,8 +230,7 @@ function resolveClientRunner() {
 console.log(`${C.bold}${C.blue}====================================================${C.reset}`);
 console.log(`${C.bold}${C.blue}Inisio Capital Advisory - Concurrent Dev Runner${C.reset}`);
 console.log(`${C.bold}${C.blue}====================================================${C.reset}`);
-console.log(`  ${C.green}*${C.reset} Configured Backend Port  : http://localhost:${backendPort}`);
-console.log(`  ${C.cyan}*${C.reset} Configured Frontend Port : http://localhost:${frontendPort}\n`);
+console.log(`  ${C.gray}Starting Backend & Frontend... waiting for actual bound ports.${C.reset}\n`);
 
 let liveBackendUrl = null;
 let liveFrontendUrl = null;
@@ -260,8 +259,9 @@ killPorts([backendPort, frontendPort], () => {
     },
     (plainLine) => {
       const match = plainLine.match(/running on port\s+(\d{2,5})/i);
-      if (match) {
+      if (match && !liveBackendUrl) {
         liveBackendUrl = `http://localhost:${match[1]}`;
+        console.log(`${C.green}[Server Ready]${C.reset} Actual Backend URL  : ${liveBackendUrl}`);
         maybePrintLiveUrls();
       }
     }
@@ -281,8 +281,9 @@ killPorts([backendPort, frontendPort], () => {
     },
     (plainLine) => {
       const match = plainLine.match(/Local:\s+(https?:\/\/[^\s]+)/i);
-      if (match) {
+      if (match && !liveFrontendUrl) {
         liveFrontendUrl = match[1].replace(/\/$/, '');
+        console.log(`${C.cyan}[Client Ready]${C.reset} Actual Frontend URL : ${liveFrontendUrl}`);
         maybePrintLiveUrls();
       }
     }

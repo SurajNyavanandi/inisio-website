@@ -28,6 +28,7 @@ import {
   hydrateOrBuildJourneyForRecord,
   persistRecordJourney,
 } from './executionJourneyService.js';
+import { deleteDocumentsForParent } from './documentService.js';
 
 let memoryLeads = [];
 
@@ -1027,9 +1028,15 @@ export const deleteLead = async (id, requester) => {
   if (isDBConnected()) {
     try {
       const lead = await Lead.findByIdAndDelete(id);
-      if (lead) return lead;
+      if (lead) {
+        await deleteDocumentsForParent({ leadId: lead._id }).catch(() => {});
+        return lead;
+      }
       const proj = await Project.findByIdAndDelete(id);
-      if (proj) return proj;
+      if (proj) {
+        await deleteDocumentsForParent({ projectId: proj._id }).catch(() => {});
+        return proj;
+      }
     } catch (err) {}
   }
   const idx = memoryLeads.findIndex((l) => String(l._id) === String(id));

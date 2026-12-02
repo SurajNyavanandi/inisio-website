@@ -11,6 +11,7 @@ import {
   normalizeMobile10,
 } from '../utils/assessmentQuota.js';
 import { buildInitialJourney } from './executionJourneyService.js';
+import { deleteDocumentsForParent } from './documentService.js';
 
 let memoryProjects = [];
 
@@ -560,7 +561,10 @@ export const deleteProject = async (id) => {
   if (isDBConnected()) {
     try {
       const project = await Project.findByIdAndDelete(id);
-      if (project) return project;
+      if (project) {
+        await deleteDocumentsForParent({ projectId: project._id }).catch(() => {});
+        return project;
+      }
     } catch (err) {}
   }
   const idx = memoryProjects.findIndex((p) => String(p._id) === String(id));

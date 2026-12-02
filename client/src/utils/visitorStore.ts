@@ -179,6 +179,9 @@ export function getVisitorRecords(): VisitorSessionRecord[] {
   }
 }
 
+let lastTrackedKey = '';
+let lastTrackedAt = 0;
+
 /**
  * Record a page view with full session and client metadata.
  */
@@ -187,6 +190,13 @@ export function recordPageView(page: string, email?: string): void {
   try {
     seedInitialVisitorsIfEmpty();
     const sessionId = getOrCreateSessionId();
+    const dedupKey = `${sessionId}|${page}|${email || ''}`;
+    const now = Date.now();
+    if (dedupKey === lastTrackedKey && now - lastTrackedAt < 5000) {
+      return;
+    }
+    lastTrackedKey = dedupKey;
+    lastTrackedAt = now;
     const env = detectVisitorEnvironment();
     const records = getVisitorRecords();
 

@@ -24,6 +24,7 @@ import {
   setLocalPaidMembership,
 } from '../../utils/membershipStore';
 import { api } from '../../api/apiClient';
+import { loadRazorpayCheckoutScript, isUsableRazorpayKey } from '../../utils/razorpayCheckout';
 import { showToast } from './ui/Toast';
 
 interface CaMembershipModalProps {
@@ -57,6 +58,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
       setActivationReceipt(null);
       return;
     }
+    loadRazorpayCheckoutScript();
     if (initialPlanId) {
       const found = CA_MEMBERSHIP_PLAN_TIERS.find((p) => p.id === initialPlanId);
       if (found && found.totalPayableInr > 0) {
@@ -81,7 +83,11 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
   };
 
   const handleConfirmPayment = async () => {
-    if (!checkoutPlan || !currentUser) return;
+    if (!checkoutPlan) return;
+    if (!currentUser) {
+      setCheckoutError('Please sign in to your CA account before proceeding to payment.');
+      return;
+    }
     if (!consentChecked) {
       setCheckoutError('Please accept the Inisio CA Membership Terms checkbox to proceed.');
       return;
@@ -139,8 +145,13 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
         }
       };
 
-      const RazorpaySDK = (window as any).Razorpay;
-      if (RazorpaySDK && order.keyId && !order.isSimulatedOrder) {
+      const canOpenRazorpay = isUsableRazorpayKey(order.keyId) && !order.isSimulatedOrder;
+      if (canOpenRazorpay) {
+        const sdkLoaded = await loadRazorpayCheckoutScript();
+        const RazorpaySDK = sdkLoaded ? (window as any).Razorpay : null;
+        if (!RazorpaySDK) {
+          throw new Error('Unable to load Razorpay Checkout. Please disable any ad-blocker and try again.');
+        }
         const rzp = new RazorpaySDK({
           key: order.keyId,
           amount: order.amount,
@@ -170,6 +181,10 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
               setProcessing(false);
             }
           },
+        });
+        rzp.on('payment.failed', (resp: any) => {
+          setCheckoutError(resp?.error?.description || 'Payment failed in Razorpay Checkout.');
+          setProcessing(false);
         });
         rzp.open();
         return;

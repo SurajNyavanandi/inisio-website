@@ -99,8 +99,13 @@ export const createOrder = async ({
   let razorpayOrderId = '';
   let orderData = null;
 
-  // Detect live vs dummy test keys cleanly
-  const isDummyTestKey = !config.key_id || config.key_id.includes('dummy');
+  // Detect live vs placeholder/dummy test keys cleanly
+  const lowerKey = String(config.key_id || '').toLowerCase();
+  const isDummyTestKey =
+    !config.key_id ||
+    lowerKey.includes('dummy') ||
+    lowerKey.includes('placeholder') ||
+    lowerKey.includes('xxxxxxxx');
 
   if (razorpay && config.isConfigured && !isDummyTestKey) {
     try {

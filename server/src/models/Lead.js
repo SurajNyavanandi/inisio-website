@@ -320,8 +320,10 @@ const leadSchema = new mongoose.Schema(
 
 // Indexes for filters, sorts, and fast lookups in production
 leadSchema.index({ clientProjectId: 1 }, { sparse: true });
-leadSchema.index({ email: 1 });
+leadSchema.index({ email: 1, createdAt: -1 });
 leadSchema.index({ mobile: 1 });
+leadSchema.index({ status: 1 });
+leadSchema.index({ industry: 1 });
 leadSchema.index({ assignedCA: 1 });
 leadSchema.index({ dprAssignedTo: 1 });
 leadSchema.index({ consultationAssignedTo: 1 });

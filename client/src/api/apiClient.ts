@@ -527,8 +527,14 @@ export const api = {
         headers: {},
       });
     },
-    downloadUrl: (id: string) => resolveApiUrl(`/documents/${id}/download`),
-    downloadBlob: (id: string) => fetchAuthenticatedBlob(`/documents/${id}/download`),
+    downloadUrl: (id: string, forceDownload = false) =>
+      resolveApiUrl(`/documents/${id}/download${forceDownload ? '?download=1' : ''}`),
+    downloadBlob: (id: string, forceDownload = false) =>
+      fetchAuthenticatedBlob(`/documents/${id}/download${forceDownload ? '?download=1' : ''}`),
+    delete: (id: string) =>
+      request<{ deletedId: string; fileId: string | null }>(`/documents/${id}`, {
+        method: 'DELETE',
+      }),
   },
 
   // Industries & Services

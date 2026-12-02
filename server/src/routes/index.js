@@ -45,6 +45,13 @@ router.get('/health', (req, res) => {
   });
 });
 
+const publicCacheHeader = (maxAgeSeconds = 60) => (req, res, next) => {
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', `public, max-age=${maxAgeSeconds}, stale-while-revalidate=300`);
+  }
+  next();
+};
+
 // Mount modular sub-routers
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
@@ -52,18 +59,18 @@ router.use('/leads', leadRoutes);
 router.use('/consultations', consultationRoutes);
 router.use('/assessments', assessmentRoutes);
 router.use('/projects', projectRoutes);
-router.use('/industries', industryRoutes);
-router.use('/services', serviceRoutes);
+router.use('/industries', publicCacheHeader(300), industryRoutes);
+router.use('/services', publicCacheHeader(300), serviceRoutes);
 router.use('/contact', contactRoutes);
 router.use('/admin/contact', contactRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/documents', documentRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/payment', paymentRoutes);
-router.use('/testimonials', testimonialRoutes);
-router.use('/stats', statRoutes);
-router.use('/blogs', blogRoutes);
-router.use('/faqs', faqRoutes);
+router.use('/testimonials', publicCacheHeader(300), testimonialRoutes);
+router.use('/stats', publicCacheHeader(120), statRoutes);
+router.use('/blogs', publicCacheHeader(120), blogRoutes);
+router.use('/faqs', publicCacheHeader(300), faqRoutes);
 router.use('/ca-admin', caAdminRoutes);
 router.use('/visitors', visitorRoutes);
 

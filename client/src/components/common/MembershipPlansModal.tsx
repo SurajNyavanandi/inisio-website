@@ -20,6 +20,7 @@ import {
   setLocalPaidMembership,
 } from '../../utils/membershipStore';
 import { api } from '../../api/apiClient';
+import { loadRazorpayCheckoutScript, isUsableRazorpayKey } from '../../utils/razorpayCheckout';
 import { showToast } from './ui/Toast';
 
 interface MembershipPlansModalProps {
@@ -60,6 +61,7 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
       setActivationReceipt(null);
       return;
     }
+    loadRazorpayCheckoutScript();
     if (initialPlanId) {
       const target = MEMBERSHIP_PLAN_TIERS.find((p) => p.id === initialPlanId);
       if (target && target.basePriceInr > 0) {
@@ -104,7 +106,13 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
   };
 
   const handleConfirmPayment = async () => {
-    if (!checkoutPlan || !currentUser) return;
+    if (!checkoutPlan) return;
+    if (!currentUser) {
+      showToast('Please sign in or create an account to complete payment.', { type: 'info' });
+      onClose();
+      onOpenAuth?.('login');
+      return;
+    }
     if (!consentChecked) {
       setCheckoutError('Please accept the Inisio Membership Terms and Conditions checkbox to continue.');
       return;
@@ -157,8 +165,13 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
         }
       };
 
-      const RazorpaySDK = (window as any).Razorpay;
-      if (RazorpaySDK && order.keyId && !order.isSimulatedOrder && !order.keyId.includes('dummy')) {
+      const canOpenRazorpay = isUsableRazorpayKey(order.keyId) && !order.isSimulatedOrder;
+      if (canOpenRazorpay) {
+        const sdkLoaded = await loadRazorpayCheckoutScript();
+        const RazorpaySDK = sdkLoaded ? (window as any).Razorpay : null;
+        if (!RazorpaySDK) {
+          throw new Error('Unable to load Razorpay Checkout. Please disable any ad-blocker and try again.');
+        }
         const options = {
           key: order.keyId,
           amount: order.amount,
@@ -190,6 +203,10 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
           },
         };
         const rzp = new RazorpaySDK(options);
+        rzp.on('payment.failed', (resp: any) => {
+          setCheckoutError(resp?.error?.description || 'Payment failed in Razorpay Checkout.');
+          setProcessing(false);
+        });
         rzp.open();
         return;
       }

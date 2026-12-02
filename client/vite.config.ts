@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => {
             'vendor-router': ['react-router-dom'],
             'vendor-motion': ['motion'],
             'vendor-icons': ['lucide-react'],
+            'vendor-docs': ['jspdf', 'docx', 'file-saver'],
+            'vendor-ocr': ['tesseract.js', 'jsqr'],
             'vendor-radix': [
               '@radix-ui/react-accordion',
               '@radix-ui/react-checkbox',
