@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Check, Crown, ArrowRight, ShieldCheck, Info, HelpCircle } from 'lucide-react';
 import { AuthUser } from '../../types';
 import {
@@ -6,6 +6,7 @@ import {
   MEMBERSHIP_COMPARISON_ROWS,
   OFFICIAL_DISCLAIMERS,
   MembershipPlanId,
+  syncPlansFromServerConfig,
 } from '../../utils/membershipStore';
 import { Reveal, StaggerGroup, StaggerItem } from '../common/ui/MotionPrimitives';
 import {
@@ -60,6 +61,14 @@ export const MembershipSection: React.FC<MembershipSectionProps> = ({
   onNavigateToPage,
 }) => {
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [, setPlanSyncTick] = useState(0);
+
+  useEffect(() => {
+    syncPlansFromServerConfig();
+    const handlePlansSynced = () => setPlanSyncTick((t) => t + 1);
+    window.addEventListener('inisio_plans_synced', handlePlansSynced);
+    return () => window.removeEventListener('inisio_plans_synced', handlePlansSynced);
+  }, []);
 
   const handleCardAction = (planId: MembershipPlanId) => {
     if (planId === 'free_plan') {
@@ -106,26 +115,39 @@ export const MembershipSection: React.FC<MembershipSectionProps> = ({
         {/* Three Membership Cards */}
         <StaggerGroup className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
           {MEMBERSHIP_PLAN_TIERS.map((plan) => {
+            const activePlanId = currentUser?.membershipPlanId || '';
+            const isPaidActive =
+              Boolean(activePlanId && activePlanId !== 'free_plan') &&
+              currentUser?.membershipStatus !== 'Expired';
             const isCurrentFree =
-              plan.id === 'free_plan' &&
-              (!currentUser || !currentUser.membershipPlanId || currentUser.membershipPlanId === 'free_plan');
+              plan.id === 'free_plan' && !isPaidActive;
             const isCurrentPaid =
               plan.id !== 'free_plan' &&
-              currentUser?.membershipPlanId === plan.id &&
-              currentUser?.membershipStatus !== 'Expired';
+              isPaidActive &&
+              activePlanId === plan.id;
+            const isLowerThanActive =
+              isPaidActive && activePlanId === 'promoter_plus' && plan.id === 'promoter_boost';
+            const isDisabled = isCurrentPaid || isLowerThanActive || (isPaidActive && plan.id === 'free_plan');
+            const canUpgrade = isPaidActive && activePlanId === 'promoter_boost' && plan.id === 'promoter_plus';
 
             return (
               <StaggerItem key={plan.id} className="h-full">
                 <div
                   className={`h-full rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-all ${
-                    plan.popular
+                    isCurrentPaid
+                      ? 'border-2 border-emerald-500 bg-emerald-50/20 shadow-sm relative'
+                      : plan.popular
                       ? 'border-2 border-blue-600 bg-blue-50/25 shadow-[0_18px_40px_-20px_rgba(37,99,235,0.3)] relative'
                       : 'border border-slate-200/90 bg-white shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)] hover:border-blue-300/80'
                   }`}
                 >
-                  {plan.badgeText && (
-                    <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[10px] font-extrabold uppercase px-3.5 py-1 rounded-full tracking-wider whitespace-nowrap shadow-xs">
-                      {plan.badgeText}
+                  {(isCurrentPaid || plan.badgeText) && (
+                    <span
+                      className={`absolute -top-3.5 left-1/2 -translate-x-1/2 text-white text-[10px] font-extrabold uppercase px-3.5 py-1 rounded-full tracking-wider whitespace-nowrap shadow-xs ${
+                        isCurrentPaid ? 'bg-emerald-600' : 'bg-blue-600'
+                      }`}
+                    >
+                      {isCurrentPaid ? 'Active Plan' : plan.badgeText}
                     </span>
                   )}
 
@@ -173,19 +195,30 @@ export const MembershipSection: React.FC<MembershipSectionProps> = ({
                   <div className="pt-6 mt-6 border-t border-slate-100">
                     <button
                       type="button"
+                      disabled={isDisabled}
                       onClick={() => handleCardAction(plan.id)}
-                      className={`w-full min-h-[44px] py-3 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-2 ${
+                      className={`w-full min-h-[44px] py-3 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all inline-flex items-center justify-center gap-2 ${
                         isCurrentPaid
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                          : isDisabled
+                          ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                           : plan.popular
-                          ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
+                          ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm cursor-pointer'
                           : isCurrentFree
-                          ? 'bg-slate-900 hover:bg-slate-800 text-white'
-                          : 'bg-slate-900 hover:bg-slate-800 text-white'
+                          ? 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
+                          : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
                       }`}
                     >
-                      <span>{isCurrentPaid ? 'Current Active Plan' : plan.buttonText}</span>
-                      {!isCurrentPaid && <ArrowRight className="w-4 h-4" />}
+                      <span>
+                        {isCurrentPaid
+                          ? 'Active Plan'
+                          : isLowerThanActive
+                          ? 'Included in Promoter Plus'
+                          : canUpgrade
+                          ? 'Upgrade to Promoter Plus'
+                          : plan.buttonText}
+                      </span>
+                      {!isDisabled && <ArrowRight className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>

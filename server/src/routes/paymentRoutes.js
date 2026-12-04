@@ -6,9 +6,11 @@ import {
   verifyPaymentSignature,
   getPaymentHistory,
   getPaymentById,
+  getOrderStatus,
   handleWebhook,
 } from '../controllers/paymentController.js';
 import { authenticateUser, optionalAuth } from '../middlewares/authMiddleware.js';
+import { paymentLimiter } from '../middlewares/rateLimitMiddleware.js';
 import {
   validateSchema,
   createOrderSchema,
@@ -24,13 +26,16 @@ router.get('/config', getGatewayConfig);
 router.get('/membership-summary', optionalAuth, getMembershipSummary);
 
 // Create checkout order
-router.post('/create-order', optionalAuth, validateSchema(createOrderSchema), createCheckoutOrder);
+router.post('/create-order', paymentLimiter, optionalAuth, validateSchema(createOrderSchema), createCheckoutOrder);
 
 // Verify signature and fulfill payment
-router.post('/verify-signature', optionalAuth, validateSchema(verifyPaymentSchema), verifyPaymentSignature);
+router.post('/verify-signature', paymentLimiter, optionalAuth, validateSchema(verifyPaymentSchema), verifyPaymentSignature);
 
 // Payment history (Authenticated - strictly scoped by user or admin)
 router.get('/history', authenticateUser, getPaymentHistory);
+
+// Order status check for recovery after network drop / refresh
+router.get('/order-status/:orderId', authenticateUser, getOrderStatus);
 
 // Single transaction lookup (Authenticated - verified ownership)
 router.get('/:id', authenticateUser, getPaymentById);

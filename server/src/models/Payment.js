@@ -11,7 +11,6 @@ const paymentSchema = new mongoose.Schema(
     paymentId: {
       type: String,
       default: '',
-      index: true,
     },
     signature: {
       type: String,
@@ -102,8 +101,16 @@ const paymentSchema = new mongoose.Schema(
     },
     billingCycle: {
       type: String,
-      enum: ['monthly', 'quarterly', 'annual', 'one-time'],
+      enum: ['monthly', 'quarterly', 'half-yearly', 'annual', 'one-time'],
       default: 'quarterly',
+    },
+    validityDays: {
+      type: Number,
+      default: null,
+    },
+    grantedExpiresAt: {
+      type: Date,
+      default: null,
     },
     receipt: {
       type: String,
@@ -114,6 +121,10 @@ const paymentSchema = new mongoose.Schema(
       type: String,
       default: '',
       index: true,
+    },
+    invoiceEmailSentAt: {
+      type: Date,
+      default: null,
     },
     paymentMethod: {
       type: String,
@@ -146,6 +157,10 @@ const paymentSchema = new mongoose.Schema(
 );
 
 paymentSchema.index({ userEmail: 1, createdAt: -1 });
+paymentSchema.index(
+  { paymentId: 1 },
+  { unique: true, partialFilterExpression: { paymentId: { $type: 'string', $gt: '' } } }
+);
 paymentSchema.index({ createdAt: -1 });
 
 const Payment = mongoose.models.Payment || mongoose.model('Payment', paymentSchema);

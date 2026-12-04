@@ -33,6 +33,7 @@ import {
   fetchServerAssessmentQuota,
   AssessmentQuotaStatus,
   OFFICIAL_DISCLAIMERS,
+  getPlanPriceLabel,
 } from '../utils/membershipStore';
 import { api } from '../api/apiClient';
 import { NearbyConsultantModal, DirectoryConsultant } from '../components/common/NearbyConsultantModal';
@@ -1149,7 +1150,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   </div>
                   <p className="text-amber-800 leading-relaxed">
                     {!quotaStatus?.hasPaidMembership
-                      ? 'Upgrade to Promoter Boost (₹3,000 incl. GST · 2 consultant introductions, 1 being Prosync Consulting) or Promoter Plus (₹9,999 incl. GST · up to 6 introductions including Prosync priority).'
+                      ? `Upgrade to Promoter Boost (${getPlanPriceLabel('promoter_boost')} incl. GST · 2 consultant introductions, 1 being Prosync Consulting) or Promoter Plus (${getPlanPriceLabel('promoter_plus')} incl. GST · up to 6 introductions including Prosync priority).`
                       : 'You have used your included consultant introductions for this validity window. Renew or upgrade your plan to unlock more introductions.'}
                   </p>
                 </div>
@@ -1389,22 +1390,30 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             description="Review your current membership tier, validity window, remaining assessment & introduction allocations, and tax invoices."
             actions={
               <div className="hidden lg:flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenMembership('', quotaStatus?.activePlanId === 'promoter_boost' ? 'promoter_plus' : 'promoter_boost')}
-                  className="min-h-[40px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
-                >
-                  Upgrade Plan
-                </button>
-                {quotaStatus?.hasPaidMembership && (
+                {!quotaStatus?.hasPaidMembership ? (
                   <button
                     type="button"
-                    onClick={() => onOpenMembership('', quotaStatus.activePlanId === 'promoter_plus' ? 'promoter_plus' : 'promoter_boost')}
-                    className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                    onClick={() => onOpenMembership('', undefined)}
+                    className="min-h-[40px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
                   >
-                    Renew Plan
+                    Upgrade Plan
                   </button>
-                )}
+                ) : quotaStatus?.activePlanId === 'promoter_boost' ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenMembership('', 'promoter_plus')}
+                    className="min-h-[40px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                  >
+                    Upgrade to Promoter Plus
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => onOpenMembership('', undefined)}
+                  className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                >
+                  View Plans
+                </button>
               </div>
             }
           />
@@ -1476,19 +1485,29 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
+              {!quotaStatus?.hasPaidMembership ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenMembership('', undefined)}
+                  className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                >
+                  Upgrade Plan
+                </button>
+              ) : quotaStatus?.activePlanId === 'promoter_boost' ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenMembership('', 'promoter_plus')}
+                  className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                >
+                  Upgrade to Promoter Plus
+                </button>
+              ) : null}
               <button
                 type="button"
-                onClick={() => onOpenMembership('', 'promoter_boost')}
-                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
-              >
-                Upgrade Plan
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenMembership('', 'promoter_plus')}
+                onClick={() => onOpenMembership('', undefined)}
                 className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
               >
-                Renew / View Plan Benefits
+                View Plan Benefits
               </button>
             </div>
           </DashboardCard>

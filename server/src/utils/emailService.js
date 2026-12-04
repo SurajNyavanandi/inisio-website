@@ -1108,6 +1108,101 @@ export const sendPromoterFundAssistanceEmails = async ({
   };
 };
 
+/**
+ * Minimalistic Tax Invoice Email sent automatically on every successful captured payment
+ */
+export const sendPaymentInvoiceEmail = async ({
+  to,
+  name = 'Customer',
+  invoiceNumber,
+  planName = 'Inisio Plan',
+  billingCycle = '',
+  baseAmount = 0,
+  gstAmount = 0,
+  amount = 0,
+  currency = 'INR',
+  paymentId = '',
+  orderId = '',
+  paidAt = new Date(),
+}) => {
+  const cleanTo = String(to || '').trim().toLowerCase();
+  if (!cleanTo || !cleanTo.includes('@')) return null;
+
+  const recipientName = (name || 'Customer').trim();
+  const formattedDate = `${new Date(paidAt).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  })} IST`;
+  const baseStr = Number(baseAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const gstStr = Number(gstAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const totalStr = Number(amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const text = [
+    `Hi ${recipientName},`,
+    '',
+    `Thank you for your payment. Here is your invoice:`,
+    `Invoice No: ${invoiceNumber}`,
+    `Date: ${formattedDate}`,
+    `Status: Paid`,
+    `Item: ${planName}${billingCycle ? ` (${billingCycle})` : ''}`,
+    `Base Amount: ${currency} ${baseStr}`,
+    `GST (18%): ${currency} ${gstStr}`,
+    `Total Paid: ${currency} ${totalStr}`,
+    `Payment ID: ${paymentId}`,
+    `Order ID: ${orderId}`,
+    '',
+    `— Inisio Advisory`,
+  ].join('\n');
+
+  const html = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f1f5f9;padding-bottom:14px;margin-bottom:18px;">
+        <div>
+          <div style="font-size:16px;font-weight:700;color:#0f172a;">Inisio Invoice</div>
+          <div style="font-size:12px;color:#64748b;">${invoiceNumber} · ${formattedDate}</div>
+        </div>
+        <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;">PAID</span>
+      </div>
+      <p style="font-size:13px;color:#334155;margin:0 0 16px;">Hi ${recipientName}, thank you for your payment.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+        <tr>
+          <td style="padding:8px 0;color:#64748b;">Item</td>
+          <td style="padding:8px 0;text-align:right;font-weight:600;color:#0f172a;">${planName}${billingCycle ? ` (${billingCycle})` : ''}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0;color:#64748b;">Base Amount</td>
+          <td style="padding:8px 0;text-align:right;color:#0f172a;">${currency} ${baseStr}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0;color:#64748b;">GST (18%)</td>
+          <td style="padding:8px 0;text-align:right;color:#0f172a;">${currency} ${gstStr}</td>
+        </tr>
+        <tr style="border-top:1px solid #e2e8f0;">
+          <td style="padding:10px 0 0;font-weight:700;color:#0f172a;">Total Paid</td>
+          <td style="padding:10px 0 0;text-align:right;font-weight:700;color:#0f172a;">${currency} ${totalStr}</td>
+        </tr>
+      </table>
+      <div style="font-size:11px;color:#64748b;border-top:1px solid #f1f5f9;padding-top:12px;line-height:1.6;">
+        <div><strong>Customer:</strong> ${recipientName} (${cleanTo})</div>
+        <div><strong>Payment ID:</strong> ${paymentId}</div>
+        <div><strong>Order ID:</strong> ${orderId}</div>
+      </div>
+    </div>
+  `;
+
+  return sendEmail(
+    {
+      to: cleanTo,
+      subject: `Invoice ${invoiceNumber} — ${planName}`,
+      text,
+      html,
+    },
+    { type: 'payment_invoice', invoiceNumber, orderId }
+  );
+};
+
 export default {
   isResendConfigured,
   sendEmail,
@@ -1121,4 +1216,5 @@ export default {
   sendLeadAssessmentConfirmationEmail,
   sendConsultationConfirmationEmail,
   sendPromoterFundAssistanceEmails,
+  sendPaymentInvoiceEmail,
 };

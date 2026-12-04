@@ -232,6 +232,44 @@ export const getPaymentById = async (req, res, next) => {
 };
 
 /**
+ * @desc Lightweight order status check for recovering from network drop / page refresh
+ * @route GET /api/payments/order-status/:orderId
+ * @access Authenticated (Owner or Admin)
+ */
+export const getOrderStatus = async (req, res, next) => {
+  try {
+    const payment = await getPaymentDetails(req.params.orderId);
+    if (!payment) {
+      return sendError(res, 'Order not found', 404);
+    }
+    const isPrivileged = ['admin', 'superadmin', 'admin1', 'admin2', 'admin3'].includes(req.user?.role);
+    const isOwner = Boolean(
+      (payment.userEmail && req.user?.email && payment.userEmail.toLowerCase() === req.user.email.toLowerCase()) ||
+        (payment.userId && req.user?._id && String(payment.userId) === String(req.user._id))
+    );
+    if (!isPrivileged && !isOwner) {
+      return sendError(res, 'Access denied', 403);
+    }
+    return sendSuccess(
+      res,
+      {
+        orderId: payment.orderId,
+        paymentId: payment.paymentId || '',
+        status: payment.status,
+        invoiceNumber: payment.invoiceNumber || '',
+        planId: payment.planId || '',
+        planName: payment.planName || '',
+        amount: payment.amount,
+        currency: payment.currency || 'INR',
+      },
+      'Order status retrieved'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * @desc Razorpay Webhook Handler (receives raw body buffer via express.raw)
  * @route POST /api/payments/webhook
  * @access Public (Strict HMAC-SHA256 timingSafeEqual Signature Verified)
@@ -260,5 +298,6 @@ export default {
   verifyPaymentSignature,
   getPaymentHistory,
   getPaymentById,
+  getOrderStatus,
   handleWebhook,
 };

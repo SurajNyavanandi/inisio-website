@@ -189,9 +189,14 @@ export const addMemoryUser = (user) => {
   return userRecord;
 };
 
-export const updateMemoryUser = (id, updates) => {
-  const strId = String(id);
-  const idx = memoryUsers.findIndex((u) => String(u._id || u.id) === strId);
+export const updateMemoryUser = (idOrEmail, updates) => {
+  const strKey = String(idOrEmail || '').trim();
+  const lowerEmail = strKey.toLowerCase();
+  const idx = memoryUsers.findIndex(
+    (u) =>
+      String(u._id || u.id) === strKey ||
+      String(u.email || '').toLowerCase().trim() === lowerEmail
+  );
   if (idx >= 0) {
     memoryUsers[idx] = {
       ...memoryUsers[idx],

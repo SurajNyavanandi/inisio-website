@@ -107,7 +107,7 @@ const PAGE_METADATA: Record<string, PageSEOMeta> = {
       "Explore Inisio's 6-step greenfield funding roadmap from feasibility check and DPR drafting to credit committee review and bank loan sanction.",
     canonicalPath: '/how-it-works',
     keywords:
-      'greenfield loan syndication roadmap, DPR preparation process India, bank loan sanction steps Hyderabad, CMA financial modeling process, project teaser DOCX, Inisio Capital funding roadmap',
+      'greenfield loan syndication roadmap, DPR preparation process India, bank loan sanction steps Hyderabad, CMA financial modeling process, project teaser PDF, Inisio Capital funding roadmap',
     imageAlt: 'Inisio 6-Step Greenfield Project Debt Syndication Process',
   },
   about: {
@@ -247,7 +247,7 @@ const HOW_IT_WORKS_SCHEMA_STEPS = [
   },
   {
     name: 'Download AI Project Teaser',
-    text: 'Generate and download an Executive Project Teaser formatted for institutional lenders and investors in editable DOCX and PDF formats.',
+    text: 'Generate and download an Executive Project Teaser formatted for institutional lenders and investors in PDF format.',
   },
   {
     name: 'Choose Your Next Step / Move Towards Funding',

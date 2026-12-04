@@ -11,12 +11,14 @@ import {
   getMemoryPaymentsByUser,
   findMemoryPaymentByOrderId,
 } from '../utils/memoryPaymentStore.js';
-import { updateMemoryUser } from '../utils/memoryUserStore.js';
+import { updateMemoryUser, findMemoryUserByEmail } from '../utils/memoryUserStore.js';
 import {
   resolvePlanDefinition,
   calculatePlanPricing,
+  evaluateMembershipTransition,
 } from '../utils/membershipPlans.js';
 import notificationService from './notificationService.js';
+import { sendPaymentInvoiceEmail } from '../utils/emailService.js';
 
 /**
  * Generate a unique sequential tax invoice number
@@ -56,6 +58,7 @@ export const createOrder = async ({
   let resolvedBillingCycle = billingCycle;
   let resolvedAudience = 'promoter';
   let resolvedQuantity = 1;
+  let resolvedValidityDays = null;
 
   // Enforce authoritative server-side pricing and GST separation for memberships (Promoter & CA separated)
   if (itemType === 'membership') {
@@ -79,10 +82,29 @@ export const createOrder = async ({
     resolvedBillingCycle = pricing.billingCycle;
     resolvedAudience = pricing.audience;
     resolvedQuantity = pricing.quantity || 1;
+    resolvedValidityDays = pricing.validityDays || null;
     baseAmount = pricing.basePriceInr;
     gstRate = pricing.gstRate;
     gstAmount = pricing.gstAmountInr;
     totalPayableInr = pricing.totalPayableInr;
+
+    // Enforce D2–D7 entitlement rules on the server before creating any order
+    if (cleanEmail) {
+      const existingUser = isDBConnected()
+        ? await User.findOne({ email: cleanEmail })
+            .select('membershipPlanId membershipTier membershipStatus membershipActivatedAt membershipExpiresAt')
+            .lean()
+            .catch(() => null)
+        : findMemoryUserByEmail(cleanEmail);
+
+      const targetPlan = resolvePlanDefinition(resolvedPlanId, resolvedAudience);
+      const transition = evaluateMembershipTransition({ existingUser, targetPlan, now: new Date() });
+      if (!transition.allowed) {
+        const error = new Error(transition.reason);
+        error.statusCode = 400;
+        throw error;
+      }
+    }
   } else {
     if (!amount || isNaN(amount) || Number(amount) <= 0) {
       const error = new Error('A valid positive payment amount is required');
@@ -106,6 +128,46 @@ export const createOrder = async ({
     lowerKey.includes('dummy') ||
     lowerKey.includes('placeholder') ||
     lowerKey.includes('xxxxxxxx');
+  const isProd = envConfig.isProduction || process.env.NODE_ENV === 'production';
+
+  // Reuse a recent (< 60s) uncaptured 'created' order for the same user & plan to prevent double-click duplicates
+  if (cleanEmail && isDBConnected()) {
+    const sixtySecondsAgo = new Date(Date.now() - 60 * 1000);
+    const recentOpenOrder = await Payment.findOne({
+      userEmail: cleanEmail,
+      planId: resolvedPlanId,
+      amountPaise,
+      status: 'created',
+      createdAt: { $gte: sixtySecondsAgo },
+    })
+      .sort({ createdAt: -1 })
+      .lean()
+      .catch(() => null);
+
+    if (recentOpenOrder && recentOpenOrder.orderId) {
+      return {
+        orderId: recentOpenOrder.orderId,
+        amount: recentOpenOrder.amountPaise,
+        amountINR: recentOpenOrder.amount,
+        baseAmount: recentOpenOrder.baseAmount,
+        gstRate: recentOpenOrder.gstRate,
+        gstAmount: recentOpenOrder.gstAmount,
+        currency: recentOpenOrder.currency || 'INR',
+        receipt: recentOpenOrder.receipt || '',
+        keyId: config.key_id || '',
+        isTestMode: config.isTestMode || isDummyTestKey,
+        isSimulatedOrder: String(recentOpenOrder.orderId).startsWith('order_sim_'),
+        planId: resolvedPlanId,
+        planName: resolvedPlanName,
+        billingCycle: resolvedBillingCycle,
+        user: {
+          name: userName,
+          email: cleanEmail,
+          phone: userPhone,
+        },
+      };
+    }
+  }
 
   if (razorpay && config.isConfigured && !isDummyTestKey) {
     try {
@@ -127,12 +189,14 @@ export const createOrder = async ({
       orderData = await razorpay.orders.create(options);
       razorpayOrderId = orderData.id;
     } catch (err) {
-      console.error('Razorpay live order creation failed:', err.message);
+      console.error('Razorpay order creation failed:', err.message);
       throw err;
     }
   } else {
-    if (config.isProd && !config.isTestMode) {
-      throw new Error('Razorpay payment gateway is not configured for live transactions.');
+    if (isProd) {
+      const error = new Error('Razorpay payment gateway is not configured for production transactions.');
+      error.statusCode = 503;
+      throw error;
     }
     razorpayOrderId = `order_sim_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
   }
@@ -156,6 +220,7 @@ export const createOrder = async ({
     planId: resolvedPlanId,
     planName: resolvedPlanName,
     billingCycle: resolvedBillingCycle,
+    validityDays: resolvedValidityDays,
     consentAccepted: Boolean(consentAccepted),
     consentAcceptedAt: consentAccepted ? new Date() : null,
     receipt,
@@ -250,7 +315,7 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
   }
 
   const cleanEmail = (userEmail || existingRecord?.userEmail || '').trim().toLowerCase();
-  const alreadyCaptured = existingRecord?.status === 'captured' && Boolean(existingRecord?.invoiceNumber);
+  let alreadyCaptured = existingRecord?.status === 'captured' && Boolean(existingRecord?.invoiceNumber);
   const invoiceNumber = existingRecord?.invoiceNumber || generateInvoiceNumber();
 
   const updateFields = {
@@ -266,11 +331,21 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
   if (!alreadyCaptured) {
     if (isDBConnected()) {
       try {
-        updatedRecord = await Payment.findOneAndUpdate(
-          { orderId },
+        const claimed = await Payment.findOneAndUpdate(
+          { orderId, status: { $ne: 'captured' } },
           { $set: updateFields },
           { new: true }
         );
+        if (claimed) {
+          updatedRecord = claimed;
+        } else {
+          // Another concurrent request/webhook already captured this order
+          const fresh = await Payment.findOne({ orderId }).catch(() => null);
+          if (fresh?.status === 'captured') {
+            updatedRecord = fresh;
+            alreadyCaptured = true;
+          }
+        }
       } catch (err) {
         console.warn('DB error updating verified payment:', err.message);
       }
@@ -294,6 +369,17 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
     : null;
 
   if (!alreadyCaptured && cleanEmail && resolvedPlan.id !== 'free_plan' && resolvedPlan.id !== 'ca_founding_free') {
+    let existingUser = null;
+    if (isDBConnected()) {
+      existingUser = await User.findOne({ email: cleanEmail }).catch(() => null);
+    } else {
+      existingUser = findMemoryUserByEmail(cleanEmail);
+    }
+
+    const transition = evaluateMembershipTransition({ existingUser, targetPlan: resolvedPlan, now });
+    activatedAt = transition.activatedAt || now;
+    expiresAt = transition.expiresAt || expiresAt;
+
     const membershipFields = {
       membershipPlanId: resolvedPlan.id,
       membershipTier: resolvedPlan.name,
@@ -305,27 +391,21 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
 
     if (isDBConnected()) {
       try {
-        const existingUser = await User.findOne({ email: cleanEmail });
-        if (
-          existingUser &&
-          existingUser.membershipExpiresAt &&
-          new Date(existingUser.membershipExpiresAt) > now &&
-          existingUser.membershipPlanId === resolvedPlan.id
-        ) {
-          expiresAt = new Date(
-            new Date(existingUser.membershipExpiresAt).getTime() + resolvedPlan.validityDays * 86400000
-          );
-          membershipFields.membershipExpiresAt = expiresAt;
-          membershipFields.membershipActivatedAt = existingUser.membershipActivatedAt || activatedAt;
-          activatedAt = membershipFields.membershipActivatedAt;
-        }
-        await User.findOneAndUpdate({ email: cleanEmail }, { $set: membershipFields });
+        const updateQuery = transition.historyEntry
+          ? { $set: membershipFields, $push: { membershipHistory: transition.historyEntry } }
+          : { $set: membershipFields };
+        await User.findOneAndUpdate({ email: cleanEmail }, updateQuery);
+        await Payment.updateOne({ orderId }, { $set: { grantedExpiresAt: expiresAt } }).catch(() => {});
       } catch (uErr) {
         console.warn('DB error activating user membership:', uErr.message);
       }
     }
 
-    updateMemoryUser(cleanEmail, membershipFields);
+    const prevHistory = Array.isArray(existingUser?.membershipHistory) ? existingUser.membershipHistory : [];
+    updateMemoryUser(cleanEmail, {
+      ...membershipFields,
+      ...(transition.historyEntry ? { membershipHistory: [...prevHistory, transition.historyEntry] } : {}),
+    });
 
     notificationService.createNotification({
       type: 'MEMBERSHIP_ACTIVATED',
@@ -333,6 +413,55 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
       message: `${cleanEmail} activated ${resolvedPlan.name} (₹${updatedRecord?.amount || resolvedPlan.totalPayableInr}, Invoice ${invoiceNumber}).`,
       userEmail: cleanEmail,
     }).catch(() => {});
+  }
+
+  // Send minimalistic invoice email exactly once per captured payment (idempotent across verify + webhook)
+  if (cleanEmail) {
+    let shouldSendInvoiceEmail = false;
+    if (isDBConnected()) {
+      const emailClaim = await Payment.findOneAndUpdate(
+        { orderId, status: 'captured', invoiceEmailSentAt: null },
+        { $set: { invoiceEmailSentAt: new Date() } },
+        { new: true }
+      ).catch(() => null);
+      shouldSendInvoiceEmail = Boolean(emailClaim);
+    } else if (!updatedRecord?.invoiceEmailSentAt) {
+      updateMemoryPayment(orderId, { invoiceEmailSentAt: new Date() });
+      shouldSendInvoiceEmail = true;
+    }
+
+    if (shouldSendInvoiceEmail) {
+      const finalInvoiceNo = updatedRecord?.invoiceNumber || invoiceNumber;
+      const itemLabel =
+        updatedRecord?.planName ||
+        resolvedPlan?.name ||
+        planName ||
+        'Inisio Service';
+      sendPaymentInvoiceEmail({
+        to: cleanEmail,
+        name: updatedRecord?.userName || 'Customer',
+        invoiceNumber: finalInvoiceNo,
+        planName: itemLabel,
+        billingCycle: updatedRecord?.billingCycle || resolvedPlan?.billingCycle || '',
+        baseAmount: updatedRecord?.baseAmount ?? resolvedPlan?.basePriceInr ?? 0,
+        gstAmount: updatedRecord?.gstAmount ?? resolvedPlan?.gstAmountInr ?? 0,
+        amount: updatedRecord?.amount ?? resolvedPlan?.totalPayableInr ?? 0,
+        currency: updatedRecord?.currency || 'INR',
+        paymentId: paymentId || updatedRecord?.paymentId || '',
+        orderId,
+        paidAt: updatedRecord?.updatedAt || now,
+      })
+        .then((res) => {
+          if (res && res.success === false && isDBConnected()) {
+            Payment.updateOne({ orderId }, { $set: { invoiceEmailSentAt: null } }).catch(() => {});
+          }
+        })
+        .catch(() => {
+          if (isDBConnected()) {
+            Payment.updateOne({ orderId }, { $set: { invoiceEmailSentAt: null } }).catch(() => {});
+          }
+        });
+    }
   }
 
   return {
@@ -382,6 +511,28 @@ export const verifyPayment = async ({
     const error = new Error('Payment order record not found for verification');
     error.statusCode = 404;
     throw error;
+  }
+
+  if (existingOrder?.status === 'refunded') {
+    const error = new Error('This payment has been refunded and cannot be activated.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (isDBConnected() && razorpay_payment_id) {
+    const duplicatePayment = await Payment.findOne({
+      paymentId: razorpay_payment_id,
+      orderId: { $ne: razorpay_order_id },
+      status: 'captured',
+    })
+      .select('_id orderId')
+      .lean()
+      .catch(() => null);
+    if (duplicatePayment) {
+      const error = new Error('This Razorpay payment ID has already been applied to another order.');
+      error.statusCode = 409;
+      throw error;
+    }
   }
 
   const isPrivileged = ['admin', 'superadmin', 'admin1', 'admin2', 'admin3'].includes(requester?.role);
@@ -473,7 +624,10 @@ export const getUserPayments = async (userEmail) => {
   if (isDBConnected()) {
     try {
       const query = cleanEmail ? { userEmail: cleanEmail } : {};
-      const payments = await Payment.find(query).sort({ createdAt: -1 });
+      const payments = await Payment.find(query)
+        .select('-rawRazorpayResponse -signature')
+        .sort({ createdAt: -1 })
+        .lean();
       if (payments && payments.length > 0) {
         return payments;
       }
@@ -494,7 +648,9 @@ export const getPaymentDetails = async (identifier) => {
     try {
       const payment = await Payment.findOne({
         $or: [{ orderId: identifier }, { paymentId: identifier }],
-      });
+      })
+        .select('-rawRazorpayResponse -signature')
+        .lean();
       if (payment) return payment;
     } catch (err) {
       console.warn('DB error in getPaymentDetails:', err.message);
@@ -557,10 +713,25 @@ export const verifyAndProcessWebhook = async ({ rawBody, signature }) => {
       planName: paymentEntity?.notes?.planName || '',
       paymentMethod: paymentEntity.method || 'Razorpay Webhook',
     });
+  } else if (event === 'payment.authorized' && paymentEntity?.order_id) {
+    const authFields = {
+      status: 'attempted',
+      paymentId: paymentEntity.id || '',
+      updatedAt: new Date(),
+    };
+    if (isDBConnected()) {
+      await Payment.findOneAndUpdate(
+        { orderId: paymentEntity.order_id, status: 'created' },
+        { $set: authFields }
+      ).catch(() => {});
+    } else {
+      updateMemoryPayment(paymentEntity.order_id, authFields);
+    }
   } else if (event === 'payment.failed' && paymentEntity?.order_id) {
     const failFields = {
       status: 'failed',
       paymentId: paymentEntity.id || '',
+      errorDescription: paymentEntity.error_description || 'Payment failed',
       updatedAt: new Date(),
     };
     if (isDBConnected()) {
@@ -570,6 +741,44 @@ export const verifyAndProcessWebhook = async ({ rawBody, signature }) => {
       ).catch(() => {});
     } else {
       updateMemoryPayment(paymentEntity.order_id, failFields);
+    }
+  } else if ((event === 'payment.refunded' || event === 'refund.processed') && (paymentEntity?.order_id || paymentEntity?.id)) {
+    const refundMatch = paymentEntity.order_id
+      ? { orderId: paymentEntity.order_id }
+      : { paymentId: paymentEntity.id };
+    let refundedOrder = null;
+    if (isDBConnected()) {
+      refundedOrder = await Payment.findOneAndUpdate(
+        refundMatch,
+        { $set: { status: 'refunded', updatedAt: new Date() } },
+        { new: true }
+      ).catch(() => null);
+    } else if (paymentEntity.order_id) {
+      refundedOrder = updateMemoryPayment(paymentEntity.order_id, {
+        status: 'refunded',
+        updatedAt: new Date(),
+      });
+    }
+
+    if (refundedOrder?.userEmail && refundedOrder?.planId) {
+      const targetEmail = String(refundedOrder.userEmail).toLowerCase().trim();
+      if (isDBConnected()) {
+        await User.findOneAndUpdate(
+          { email: targetEmail, membershipPlanId: refundedOrder.planId },
+          {
+            $set: {
+              membershipPlanId: 'free_plan',
+              membershipTier: 'Free Plan',
+              membershipStatus: 'Expired',
+            },
+          }
+        ).catch(() => {});
+      }
+      updateMemoryUser(targetEmail, {
+        membershipPlanId: 'free_plan',
+        membershipTier: 'Free Plan',
+        membershipStatus: 'Expired',
+      });
     }
   }
 

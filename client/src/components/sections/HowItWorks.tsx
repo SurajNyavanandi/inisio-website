@@ -114,15 +114,15 @@ export const HOW_IT_WORKS_STEPS: StepItem[] = [
     shortTitle: 'Project Teaser',
     timeframe: 'STEP 05',
     description:
-      'Generate and download a preliminary project teaser in editable Word (DOCX) and PDF formats to review and share with consultants or financial institutions.',
+      'Generate and download a preliminary project teaser in PDF format to review and share with consultants or financial institutions.',
     icon: FileText,
     points: [
       'Structured executive project summary',
       'Cost of project & means of finance summary',
       'Indicative financial ratios & DSCR snapshot',
-      'Editable DOCX & PDF formats + Document Checklist',
+      'Downloadable PDF format + Document Checklist',
     ],
-    deliverables: ['Editable Project Teaser DOCX & PDF', 'Indicative Document Checklist'],
+    deliverables: ['Downloadable Project Teaser (PDF)', 'Indicative Document Checklist'],
   },
   {
     number: 6,

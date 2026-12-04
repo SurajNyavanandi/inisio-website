@@ -26,6 +26,8 @@ export const PROMOTER_PLAN_CATALOG = {
   free_plan: {
     id: 'free_plan',
     audience: 'promoter',
+    tier: 'free',
+    tierRank: 0,
     name: 'Free – Project Assessment',
     shortName: 'Free Plan',
     aliases: ['free', 'free_starter', 'free starter', 'free plan', 'free – project assessment', 'standard', 'starter'],
@@ -33,6 +35,8 @@ export const PROMOTER_PLAN_CATALOG = {
     gstRate: 0,
     gstAmountInr: 0,
     totalPayableInr: 0,
+    priceInPaise: 0,
+    durationMonths: 0,
     validityDays: null,
     validityLabel: '—',
     billingCycle: 'one-time',
@@ -40,12 +44,20 @@ export const PROMOTER_PLAN_CATALOG = {
     consultantIntroLimit: 0,
     prosyncIntroLimit: 0,
     totalIntroLimit: 0,
+    extendedTracking: false,
     readinessFollowUp: 'Not included',
     trackingLabel: 'Basic',
+    features: [
+      '1 free project assessment & indicative bankability scorecard',
+      '1 editable project teaser (DOCX) & PDF summary',
+      'Basic project execution tracking',
+    ],
   },
   promoter_boost: {
     id: 'promoter_boost',
     audience: 'promoter',
+    tier: 'boost',
+    tierRank: 1,
     name: 'Promoter Boost',
     shortName: 'Promoter Boost',
     aliases: ['promoter_boost', 'promoter boost', 'boost', 'plus_pack'],
@@ -53,6 +65,8 @@ export const PROMOTER_PLAN_CATALOG = {
     gstRate: GST_RATE,
     gstAmountInr: BOOST_PRICING.gstAmountInr,
     totalPayableInr: BOOST_PRICING.totalPayableInr,
+    priceInPaise: Math.round(BOOST_PRICING.totalPayableInr * 100),
+    durationMonths: 3,
     validityDays: 90,
     validityLabel: '3 months',
     billingCycle: 'quarterly',
@@ -60,12 +74,21 @@ export const PROMOTER_PLAN_CATALOG = {
     consultantIntroLimit: 1,
     prosyncIntroLimit: 1,
     totalIntroLimit: 2, // 2 consultants guaranteed per boost (one being Prosync Consulting)
+    extendedTracking: false,
     readinessFollowUp: 'Basic',
     trackingLabel: '3 months',
+    features: [
+      '1 project assessment & editable teaser',
+      '2 consultant introductions (1 CA/DPR + 1 Prosync Consulting)',
+      '3 months active project tracking',
+      'Includes 18% GST',
+    ],
   },
   promoter_plus: {
     id: 'promoter_plus',
     audience: 'promoter',
+    tier: 'plus',
+    tierRank: 2,
     name: 'Promoter Plus',
     shortName: 'Promoter Plus',
     aliases: ['promoter_plus', 'promoter plus', 'plus', 'pro_growth'],
@@ -73,6 +96,8 @@ export const PROMOTER_PLAN_CATALOG = {
     gstRate: GST_RATE,
     gstAmountInr: PLUS_PRICING.gstAmountInr,
     totalPayableInr: PLUS_PRICING.totalPayableInr,
+    priceInPaise: Math.round(PLUS_PRICING.totalPayableInr * 100),
+    durationMonths: 12,
     validityDays: 365,
     validityLabel: '12 months',
     billingCycle: 'annual',
@@ -80,8 +105,15 @@ export const PROMOTER_PLAN_CATALOG = {
     consultantIntroLimit: 5,
     prosyncIntroLimit: 1,
     totalIntroLimit: 6,
+    extendedTracking: true,
     readinessFollowUp: 'Extended',
     trackingLabel: '12 months',
+    features: [
+      'Up to 3 project assessments & editable teasers',
+      'Up to 6 consultant introductions (5 CA/DPR + 1 Prosync Consulting)',
+      '12 months extended project tracking & readiness follow-up',
+      'Includes 18% GST',
+    ],
   },
 };
 
@@ -89,6 +121,8 @@ export const CA_PLAN_CATALOG = {
   ca_founding_free: {
     id: 'ca_founding_free',
     audience: 'ca',
+    tier: 'founding',
+    tierRank: 0,
     name: 'Founding CA Offer (Free Plan)',
     shortName: 'Founding CA Offer',
     aliases: ['ca_founding_free', 'founding ca offer', 'founding ca', 'associate ca'],
@@ -96,18 +130,31 @@ export const CA_PLAN_CATALOG = {
     gstRate: 0,
     gstAmountInr: 0,
     totalPayableInr: 0,
+    priceInPaise: 0,
+    durationMonths: 6,
+    earlyBonusMonths: 6,
     validityDays: 180, // 6 months free (+6 months bonus for early members toward 1,000 CAs)
     validityLabel: '6 months free (+6 months early bonus)',
     billingCycle: 'one-time',
+    citiesMin: 1,
+    citiesMax: 1,
+    statesCount: 0,
     coverage: 'Own city + 10 km radius',
     leadPriority: 'standard',
     assessmentsLimit: 10, // First 10 client assessments free in first 6 months
     promoterIntrosIncluded: 2,
     earlyBonusIntros: 2,
+    features: [
+      'Own city + 10 km radius coverage',
+      'First 10 client assessments free in first 6 months',
+      '2 promoter introductions (+2 early bonus intros)',
+    ],
   },
   ca_city_3m: {
     id: 'ca_city_3m',
     audience: 'ca',
+    tier: 'growth_city',
+    tierRank: 1,
     name: 'CA Growth — 3 Months',
     shortName: '3 Months Plan',
     aliases: ['ca_city_3m', 'ca 3 months', 'ca city 3m'],
@@ -115,16 +162,29 @@ export const CA_PLAN_CATALOG = {
     gstRate: GST_RATE,
     gstAmountInr: CA_CITY_3M_PRICING.gstAmountInr,
     totalPayableInr: CA_CITY_3M_PRICING.totalPayableInr,
+    priceInPaise: Math.round(CA_CITY_3M_PRICING.totalPayableInr * 100),
+    durationMonths: 3,
     validityDays: 90,
     validityLabel: '3 months',
     billingCycle: 'quarterly',
+    citiesMin: 2,
+    citiesMax: 3,
+    statesCount: 0,
     coverage: '2–3 cities',
     leadPriority: 'standard',
     assessmentsLimit: 999,
+    features: [
+      '3 months active CA visibility across 2–3 cities',
+      'Standard daily promoter leads in your chosen services',
+      'Client project workspace & teaser tools',
+      'Includes 18% GST',
+    ],
   },
   ca_city_6m: {
     id: 'ca_city_6m',
     audience: 'ca',
+    tier: 'growth_city',
+    tierRank: 1,
     name: 'CA Growth — 6 Months',
     shortName: '6 Months Plan',
     aliases: ['ca_city_6m', 'ca 6 months', 'ca city 6m', 'chartered partner'],
@@ -132,16 +192,29 @@ export const CA_PLAN_CATALOG = {
     gstRate: GST_RATE,
     gstAmountInr: CA_CITY_6M_PRICING.gstAmountInr,
     totalPayableInr: CA_CITY_6M_PRICING.totalPayableInr,
+    priceInPaise: Math.round(CA_CITY_6M_PRICING.totalPayableInr * 100),
+    durationMonths: 6,
     validityDays: 180,
     validityLabel: '6 months',
     billingCycle: 'half-yearly',
+    citiesMin: 2,
+    citiesMax: 3,
+    statesCount: 0,
     coverage: '2–3 cities',
     leadPriority: 'standard',
     assessmentsLimit: 999,
+    features: [
+      '6 months active CA visibility across 2–3 cities',
+      'Standard daily promoter leads in your chosen services',
+      'Client project workspace & teaser tools',
+      'Includes 18% GST',
+    ],
   },
   ca_city_12m: {
     id: 'ca_city_12m',
     audience: 'ca',
+    tier: 'growth_city',
+    tierRank: 1,
     name: 'CA Growth — 12 Months',
     shortName: '12 Months Plan',
     aliases: ['ca_city_12m', 'ca 12 months', 'ca city 12m'],
@@ -149,16 +222,29 @@ export const CA_PLAN_CATALOG = {
     gstRate: GST_RATE,
     gstAmountInr: CA_CITY_12M_PRICING.gstAmountInr,
     totalPayableInr: CA_CITY_12M_PRICING.totalPayableInr,
+    priceInPaise: Math.round(CA_CITY_12M_PRICING.totalPayableInr * 100),
+    durationMonths: 12,
     validityDays: 365,
     validityLabel: '12 months',
     billingCycle: 'annual',
+    citiesMin: 2,
+    citiesMax: 3,
+    statesCount: 0,
     coverage: '2–3 cities',
     leadPriority: 'standard',
     assessmentsLimit: 999,
+    features: [
+      '12 months active CA visibility across 2–3 cities',
+      'Standard daily promoter leads in your chosen services',
+      'Client project workspace & teaser tools',
+      'Includes 18% GST',
+    ],
   },
   ca_state_annual: {
     id: 'ca_state_annual',
     audience: 'ca',
+    tier: 'priority_state',
+    tierRank: 2,
     name: 'CA Priority — State Annual',
     shortName: 'State, Annual',
     aliases: ['ca_state_annual', 'state annual', 'ca state'],
@@ -166,18 +252,31 @@ export const CA_PLAN_CATALOG = {
     gstRate: GST_RATE,
     gstAmountInr: CA_STATE_ANNUAL_PRICING.gstAmountInr,
     totalPayableInr: CA_STATE_ANNUAL_PRICING.totalPayableInr,
+    priceInPaise: Math.round(CA_STATE_ANNUAL_PRICING.totalPayableInr * 100),
     unitLabel: 'per state',
     supportsQuantity: true,
+    durationMonths: 12,
     validityDays: 365,
     validityLabel: '12 months',
     billingCycle: 'annual',
+    citiesMin: 1,
+    citiesMax: 999,
+    statesCount: 1,
     coverage: 'Whole state',
     leadPriority: 'priority',
     assessmentsLimit: 999,
+    features: [
+      'Whole state coverage for 12 months',
+      'Priority daily leads (receive each day’s leads first)',
+      'Client project workspace & teaser tools',
+      'Includes 18% GST',
+    ],
   },
   ca_pan_india_annual: {
     id: 'ca_pan_india_annual',
     audience: 'ca',
+    tier: 'priority_pan_india',
+    tierRank: 3,
     name: 'CA Priority — Pan-India Annual',
     shortName: 'Pan-India, Annual',
     aliases: ['ca_pan_india_annual', 'pan-india annual', 'national practice', 'ca pan india'],
@@ -185,12 +284,23 @@ export const CA_PLAN_CATALOG = {
     gstRate: GST_RATE,
     gstAmountInr: CA_PAN_INDIA_ANNUAL_PRICING.gstAmountInr,
     totalPayableInr: CA_PAN_INDIA_ANNUAL_PRICING.totalPayableInr,
+    priceInPaise: Math.round(CA_PAN_INDIA_ANNUAL_PRICING.totalPayableInr * 100),
+    durationMonths: 12,
     validityDays: 365,
     validityLabel: '12 months',
     billingCycle: 'annual',
+    citiesMin: 1,
+    citiesMax: 9999,
+    statesCount: 36,
     coverage: 'All states',
     leadPriority: 'priority',
     assessmentsLimit: 999,
+    features: [
+      'All-India coverage across all states for 12 months',
+      'Priority daily leads (receive each day’s leads first)',
+      'Client project workspace & teaser tools',
+      'Includes 18% GST',
+    ],
   },
 };
 
@@ -296,6 +406,140 @@ export const computeMembershipStatusLabel = ({ planId, expiresAt }) => {
   return { statusLabel: 'Active', isPaidActive: true, isExpired: false, isExpiringSoon: false, daysRemaining };
 };
 
+const formatIstDateLabel = (dateVal) => {
+  if (!dateVal) return 'your current validity period';
+  return `${new Date(dateVal).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  })} IST`;
+};
+
+/**
+ * Evaluates D2–D7 membership entitlement rules and computes UTC start/expiry dates.
+ */
+export const evaluateMembershipTransition = ({ existingUser, targetPlan, now = new Date() }) => {
+  const targetDays = Number(targetPlan?.validityDays) || 0;
+  const freshExpiresAt = targetDays > 0 ? new Date(now.getTime() + targetDays * 86400000) : null;
+
+  if (!existingUser) {
+    return { allowed: true, mode: 'new', activatedAt: now, expiresAt: freshExpiresAt, historyEntry: null };
+  }
+
+  const currentPlanId = existingUser.membershipPlanId || 'free_plan';
+  const currentPlan = resolvePlanDefinition(currentPlanId, targetPlan?.audience || null);
+  const currentExpiresAt = existingUser.membershipExpiresAt ? new Date(existingUser.membershipExpiresAt) : null;
+  const isPaidCurrent = currentPlan.id !== 'free_plan' && currentPlan.id !== 'ca_founding_free';
+  const isActive =
+    isPaidCurrent &&
+    ['Active', 'Expiring Soon'].includes(existingUser.membershipStatus) &&
+    (!currentExpiresAt || currentExpiresAt.getTime() > now.getTime());
+
+  // D7: Expired or free plan -> allow any plan, archive expired paid plan in history
+  if (!isActive) {
+    const historyEntry =
+      isPaidCurrent && currentExpiresAt && currentExpiresAt.getTime() <= now.getTime()
+        ? {
+            planId: currentPlan.id,
+            planName: currentPlan.name,
+            status: 'Expired',
+            changedAt: now,
+            previousActivatedAt: existingUser.membershipActivatedAt || null,
+            previousExpiresAt: currentExpiresAt,
+          }
+        : null;
+    return { allowed: true, mode: 'new', activatedAt: now, expiresAt: freshExpiresAt, historyEntry };
+  }
+
+  const istExpiry = formatIstDateLabel(currentExpiresAt);
+  const daysRemaining = currentExpiresAt
+    ? Math.ceil((currentExpiresAt.getTime() - now.getTime()) / 86400000)
+    : 999;
+
+  // D6: Same plan while still active (allow renewal only if expiring within 7 days)
+  if (currentPlan.id === targetPlan.id) {
+    if (daysRemaining > 7) {
+      return {
+        allowed: false,
+        reason: `Your ${currentPlan.name} plan is already active until ${istExpiry}.`,
+      };
+    }
+    const baseStart = currentExpiresAt && currentExpiresAt.getTime() > now.getTime() ? currentExpiresAt : now;
+    return {
+      allowed: true,
+      mode: 'extend',
+      activatedAt: existingUser.membershipActivatedAt || now,
+      expiresAt: targetDays > 0 ? new Date(baseStart.getTime() + targetDays * 86400000) : null,
+      historyEntry: {
+        planId: currentPlan.id,
+        planName: currentPlan.name,
+        status: 'Renewed',
+        changedAt: now,
+        previousActivatedAt: existingUser.membershipActivatedAt || null,
+        previousExpiresAt: currentExpiresAt,
+      },
+    };
+  }
+
+  // D5: Lower tier while higher tier is active -> BLOCKED
+  if (Number(targetPlan.tierRank || 0) < Number(currentPlan.tierRank || 0)) {
+    return {
+      allowed: false,
+      reason: `You already have an active ${currentPlan.name} plan until ${istExpiry}, which includes higher-tier access.`,
+    };
+  }
+
+  // D4: Same tier, shorter duration while longer is active -> BLOCKED
+  if (
+    Number(targetPlan.tierRank || 0) === Number(currentPlan.tierRank || 0) &&
+    Number(targetPlan.validityDays || 0) < Number(currentPlan.validityDays || 0)
+  ) {
+    return {
+      allowed: false,
+      reason: `Your ${currentPlan.name} is active until ${istExpiry}. You already have this plan and access for longer.`,
+    };
+  }
+
+  // D2: Same tier, longer duration -> starts at current expiry date and adds new duration
+  if (
+    Number(targetPlan.tierRank || 0) === Number(currentPlan.tierRank || 0) &&
+    Number(targetPlan.validityDays || 0) > Number(currentPlan.validityDays || 0)
+  ) {
+    const baseStart = currentExpiresAt && currentExpiresAt.getTime() > now.getTime() ? currentExpiresAt : now;
+    return {
+      allowed: true,
+      mode: 'extend',
+      activatedAt: existingUser.membershipActivatedAt || now,
+      expiresAt: targetDays > 0 ? new Date(baseStart.getTime() + targetDays * 86400000) : null,
+      historyEntry: {
+        planId: currentPlan.id,
+        planName: currentPlan.name,
+        status: 'Renewed',
+        changedAt: now,
+        previousActivatedAt: existingUser.membershipActivatedAt || null,
+        previousExpiresAt: currentExpiresAt,
+      },
+    };
+  }
+
+  // D3: Higher tier while active -> starts today, replaces old plan (marked Superseded in history)
+  return {
+    allowed: true,
+    mode: 'supersede',
+    activatedAt: now,
+    expiresAt: freshExpiresAt,
+    historyEntry: {
+      planId: currentPlan.id,
+      planName: currentPlan.name,
+      status: 'Superseded',
+      changedAt: now,
+      previousActivatedAt: existingUser.membershipActivatedAt || null,
+      previousExpiresAt: currentExpiresAt,
+    },
+  };
+};
+
 export default {
   GST_RATE,
   PROMOTER_PLAN_CATALOG,
@@ -309,4 +553,5 @@ export default {
   resolvePlanDefinition,
   calculatePlanPricing,
   computeMembershipStatusLabel,
+  evaluateMembershipTransition,
 };

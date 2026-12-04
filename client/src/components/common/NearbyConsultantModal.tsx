@@ -20,6 +20,8 @@ import {
   OFFICIAL_DISCLAIMERS,
   AssessmentQuotaStatus,
   fetchServerAssessmentQuota,
+  getPlanPriceLabel,
+  syncPlansFromServerConfig,
 } from '../../utils/membershipStore';
 import { UISelect } from './ui/Select';
 import { showToast } from './ui/Toast';
@@ -96,6 +98,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [bookingResult, setBookingResult] = useState<any>(null);
+  const [, setPlanSyncTick] = useState(0);
 
   const loadDirectoryAndQuota = async (area: string, service: string) => {
     setLoadingList(true);
@@ -143,13 +146,19 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    syncPlansFromServerConfig();
+    const handlePlansSynced = () => setPlanSyncTick((t) => t + 1);
     const handleMembershipUpdated = () => {
       if (currentUser?.email) {
         fetchServerAssessmentQuota({ user: currentUser, email: currentUser.email }).then(setQuota);
       }
     };
+    window.addEventListener('inisio_plans_synced', handlePlansSynced);
     window.addEventListener('inisio_membership_updated', handleMembershipUpdated);
-    return () => window.removeEventListener('inisio_membership_updated', handleMembershipUpdated);
+    return () => {
+      window.removeEventListener('inisio_plans_synced', handlePlansSynced);
+      window.removeEventListener('inisio_membership_updated', handleMembershipUpdated);
+    };
   }, [isOpen, currentUser]);
 
   if (!isOpen) return null;
@@ -180,7 +189,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
     if (needsMembershipUpgrade) {
       if (onOpenMembership) {
         onOpenMembership(
-          'Upgrade to Promoter Boost (₹3,000) or Promoter Plus (₹9,999) to unlock consultant introductions and call center coordination.',
+          `Upgrade to Promoter Boost (${getPlanPriceLabel('promoter_boost')}) or Promoter Plus (${getPlanPriceLabel('promoter_plus')}) to unlock consultant introductions and call center coordination.`,
           'promoter_boost'
         );
       }
@@ -498,7 +507,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                   <p className="text-xs text-slate-600">
                     {quota?.hasPaidMembership
                       ? 'You have used the introductions included in your current plan. Upgrade to Promoter Plus for more introductions.'
-                      : 'Free Plan includes 1 project assessment. Upgrade to Promoter Boost (₹3,000 incl. GST) or Promoter Plus (₹9,999 incl. GST) to unlock consultant introductions.'}
+                      : `Free Plan includes 1 project assessment. Upgrade to Promoter Boost (${getPlanPriceLabel('promoter_boost')} incl. GST) or Promoter Plus (${getPlanPriceLabel('promoter_plus')} incl. GST) to unlock consultant introductions.`}
                   </p>
                 </div>
                 {onOpenMembership && (

@@ -78,13 +78,14 @@ export const validateEnv = () => {
   }
 
   const refreshSecretVal = (process.env.JWT_REFRESH_SECRET || '').trim();
-  if (isProduction && refreshSecretVal && (refreshSecretVal.length < 32 || isDummySecret(refreshSecretVal))) {
-    issues.push('JWT_REFRESH_SECRET (min 32 chars non-dummy required when set in production)');
+  if (isProduction && (refreshSecretVal.length < 32 || isDummySecret(refreshSecretVal))) {
+    issues.push('JWT_REFRESH_SECRET (min 32 chars non-dummy required in production)');
   }
 
   const mongoUriVal = (process.env.MONGO_URI || process.env.MONGODB_URI || process.env.MONGO_URL || '').trim();
   const rzpKeyId = (process.env.RAZORPAY_KEY_ID || '').trim();
   const rzpKeySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  const rzpWebhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
   const resendKey = (process.env.RESEND_API_KEY || '').trim();
 
   if (isProduction) {
@@ -93,6 +94,9 @@ export const validateEnv = () => {
     }
     if (isDummySecret(rzpKeyId) || isDummySecret(rzpKeySecret)) {
       issues.push('RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET (live non-dummy credentials required in production)');
+    }
+    if (isDummySecret(rzpWebhookSecret)) {
+      issues.push('RAZORPAY_WEBHOOK_SECRET (non-dummy webhook secret required in production)');
     }
     if (isDummySecret(resendKey)) {
       issues.push('RESEND_API_KEY (valid non-dummy email API key required in production)');

@@ -92,7 +92,7 @@ export const WhyChooseInisio: React.FC<WhyChooseInisioProps> = ({
                   </div>
                   <div className="space-y-0.5 pt-2 col-span-2 sm:col-span-1">
                     <span className="text-xs font-medium text-slate-500 block">Project Teaser</span>
-                    <span className="font-manrope font-bold text-base text-blue-700">Editable DOCX &amp; PDF</span>
+                    <span className="font-manrope font-bold text-base text-blue-700">Downloadable PDF</span>
                   </div>
                 </div>
               </div>

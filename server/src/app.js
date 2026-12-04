@@ -55,7 +55,10 @@ app.use(
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       const cleanOrigin = origin.trim().replace(/\/$/, '');
-      if (allowedOrigins.includes('*') || allowedOrigins.includes(cleanOrigin)) {
+      if (
+        (!config.isProduction && allowedOrigins.includes('*')) ||
+        allowedOrigins.includes(cleanOrigin)
+      ) {
         return callback(null, true);
       }
       if (!config.isProduction && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(cleanOrigin)) {

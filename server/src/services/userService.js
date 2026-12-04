@@ -106,24 +106,40 @@ export const findUserByEmail = async (email) => {
 export const changeUserRole = async (id, role) => {
   if (isDBConnected() && mongoose.Types.ObjectId.isValid(id)) {
     try {
-      const user = await User.findByIdAndUpdate(id, { role }, { new: true }).select('-password').lean();
+      const user = await User.findByIdAndUpdate(
+        id,
+        { $set: { role }, $inc: { tokenVersion: 1 } },
+        { new: true }
+      )
+        .select('-password')
+        .lean();
       if (user) return user;
     } catch {}
   }
-  const updated = updateMemoryUser(id, { role });
+  const existingMem = findMemoryUserById(id);
+  const nextTokenVersion = Number(existingMem?.tokenVersion || 0) + 1;
+  const updated = updateMemoryUser(id, { role, tokenVersion: nextTokenVersion });
   if (!updated) return null;
   const { password, ...safeUser } = updated;
   return safeUser;
 };
 
 export const changeUserStatus = async (id, status) => {
+  const isRevoking = ['suspended', 'inactive', 'blocked'].includes(String(status || '').toLowerCase());
   if (isDBConnected() && mongoose.Types.ObjectId.isValid(id)) {
     try {
-      const user = await User.findByIdAndUpdate(id, { status }, { new: true }).select('-password').lean();
+      const updateOp = isRevoking
+        ? { $set: { status }, $inc: { tokenVersion: 1 } }
+        : { $set: { status } };
+      const user = await User.findByIdAndUpdate(id, updateOp, { new: true })
+        .select('-password')
+        .lean();
       if (user) return user;
     } catch {}
   }
-  const updated = updateMemoryUser(id, { status });
+  const existingMem = findMemoryUserById(id);
+  const nextTokenVersion = isRevoking ? Number(existingMem?.tokenVersion || 0) + 1 : Number(existingMem?.tokenVersion || 0);
+  const updated = updateMemoryUser(id, { status, tokenVersion: nextTokenVersion });
   if (!updated) return null;
   const { password, ...safeUser } = updated;
   return safeUser;

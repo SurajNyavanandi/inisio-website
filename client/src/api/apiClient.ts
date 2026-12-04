@@ -388,6 +388,7 @@ export const api = {
         body: JSON.stringify(data),
       }),
     getHistory: () => request<any[]>('/payments/history'),
+    getOrderStatus: (orderId: string) => request<any>(`/payments/order-status/${encodeURIComponent(orderId)}`),
   },
 
   // Notifications

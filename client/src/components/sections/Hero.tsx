@@ -86,8 +86,8 @@ export const Hero: React.FC<HeroProps> = ({
       description: 'Understand your project funding readiness, evaluate indicative bankability insights, and organise your project details before connecting with professionals.',
       primaryBtnText: 'Start Free Assessment',
       secondaryBtnText: 'Request Consultation',
-      trustPoints: ['Free First Project Assessment', 'Indicative Bankability Insights', 'Editable Project Teaser DOCX'],
-      image: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929209/hero-slide-1.jpg',
+      trustPoints: ['Free First Project Assessment', 'Indicative Bankability Insights', 'Downloadable Project Teaser PDF'],
+      image: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1796373830/Engineering_Meeting_Over_Blueprints_xtaely.jpg',
       imageAlt: 'Indian entrepreneur reviewing greenfield project assessment and financial readiness on Inisio'
     },
     {
@@ -254,7 +254,7 @@ export const Hero: React.FC<HeroProps> = ({
                         e.preventDefault();
                         onOpenAssessment();
                       }}
-                      className="px-5 py-3 text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
+                      className="px-5 py-3 text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-xl shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer min-h-11"
                     >
                       <Calculator className="w-4 h-4 text-blue-100" />
                       <span>{activeSlideData.primaryBtnText}</span>
@@ -263,7 +263,7 @@ export const Hero: React.FC<HeroProps> = ({
 
                     <button
                       onClick={onOpenConsultation}
-                      className="px-5 py-3 text-xs sm:text-sm font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-200 min-h-[44px]"
+                      className="px-5 py-3 text-xs sm:text-sm font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-200 min-h-11"
                     >
                       <PhoneCall className="w-4 h-4 text-blue-600" />
                       <span>{activeSlideData.secondaryBtnText}</span>
@@ -294,7 +294,7 @@ export const Hero: React.FC<HeroProps> = ({
                       decoding="async"
                       fetchPriority={currentSlide === 0 ? 'high' : 'auto'}
                       referrerPolicy="no-referrer"
-                      className="w-full h-[280px] sm:h-[360px] lg:h-[390px] object-contain rounded-xl sm:rounded-2xl"
+                      className="w-full h-70 sm:h-90 lg:h-97.5 object-contain rounded-xl sm:rounded-2xl"
                       onError={(e) => {
                         // Fallback to high quality unsplash image if network glitches
                         (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=1200&q=80';
@@ -376,7 +376,7 @@ export const Hero: React.FC<HeroProps> = ({
               </div>
 
               {/* Title centered below box */}
-              <span className="mt-2.5 font-manrope text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors leading-tight max-w-[110px]">
+              <span className="mt-2.5 font-manrope text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors leading-tight max-w-27.5">
                 {ind.name}
               </span>
             </div>
@@ -489,7 +489,7 @@ export const Hero: React.FC<HeroProps> = ({
                 <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-sm">
                   04
                 </div>
-                <h3 className="font-manrope font-bold text-sm text-white">Editable Project Teaser (DOCX &amp; PDF)</h3>
+                <h3 className="font-manrope font-bold text-sm text-white">Downloadable Project Teaser (PDF)</h3>
                 <p className="text-xs text-slate-300 leading-relaxed font-inter">
                   Download a structured preliminary teaser summary to review and verify before sharing with consultants or lenders.
                 </p>
@@ -511,7 +511,7 @@ export const Hero: React.FC<HeroProps> = ({
 
       {/* THE INISIO ADVANTAGE (Comparative Appraisal Comparison - Light Theme) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 sm:mt-16">
-        <div className="bg-gradient-to-b from-blue-50/70 to-slate-50 rounded-3xl p-6 sm:p-10 border border-blue-100 shadow-sm space-y-8">
+        <div className="bg-linear-to-b from-blue-50/70 to-slate-50 rounded-3xl p-6 sm:p-10 border border-blue-100 shadow-sm space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-2">
             <p className="text-xs font-bold uppercase tracking-widest text-blue-700">
               The Inisio Advantage

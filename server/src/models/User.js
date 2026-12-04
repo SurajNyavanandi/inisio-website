@@ -41,6 +41,11 @@ const userSchema = new mongoose.Schema(
       enum: ['user', 'ca', 'ca_admin', 'superadmin', 'dpr', 'prosync', 'admin'],
       default: 'user',
     },
+    status: {
+      type: String,
+      enum: ['Active', 'Suspended', 'Inactive', 'Blocked'],
+      default: 'Active',
+    },
     company: {
       type: String,
       default: '',
@@ -75,7 +80,7 @@ const userSchema = new mongoose.Schema(
     },
     membershipStatus: {
       type: String,
-      enum: ['Free Plan', 'Active', 'Expiring Soon', 'Expired'],
+      enum: ['Free Plan', 'Active', 'Expiring Soon', 'Expired', 'Superseded'],
       default: 'Free Plan',
     },
     membershipActivatedAt: {
@@ -85,6 +90,22 @@ const userSchema = new mongoose.Schema(
     membershipExpiresAt: {
       type: Date,
       default: null,
+    },
+    membershipHistory: {
+      type: [
+        new mongoose.Schema(
+          {
+            planId: { type: String, required: true },
+            planName: { type: String, default: '' },
+            status: { type: String, enum: ['Superseded', 'Expired', 'Renewed'], required: true },
+            changedAt: { type: Date, default: Date.now },
+            previousActivatedAt: { type: Date, default: null },
+            previousExpiresAt: { type: Date, default: null },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
     },
     autoRenew: {
       type: Boolean,

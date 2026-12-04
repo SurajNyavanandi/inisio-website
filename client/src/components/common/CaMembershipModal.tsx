@@ -22,6 +22,7 @@ import {
   CaMembershipPlanTier,
   calculateCaPlanPricing,
   setLocalPaidMembership,
+  syncPlansFromServerConfig,
 } from '../../utils/membershipStore';
 import { api } from '../../api/apiClient';
 import { loadRazorpayCheckoutScript, isUsableRazorpayKey } from '../../utils/razorpayCheckout';
@@ -48,6 +49,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
   const [processing, setProcessing] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string>('');
   const [activationReceipt, setActivationReceipt] = useState<any>(null);
+  const [, setPlanSyncTick] = useState(0);
 
   useEffect(() => {
     if (!isOpen) {
@@ -58,13 +60,17 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
       setActivationReceipt(null);
       return;
     }
+    syncPlansFromServerConfig();
     loadRazorpayCheckoutScript();
+    const handlePlansSynced = () => setPlanSyncTick((t) => t + 1);
+    window.addEventListener('inisio_plans_synced', handlePlansSynced);
     if (initialPlanId) {
       const found = CA_MEMBERSHIP_PLAN_TIERS.find((p) => p.id === initialPlanId);
       if (found && found.totalPayableInr > 0) {
         setCheckoutPlan(found);
       }
     }
+    return () => window.removeEventListener('inisio_plans_synced', handlePlansSynced);
   }, [isOpen, initialPlanId]);
 
   if (!isOpen) return null;
@@ -166,7 +172,10 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
           },
           theme: { color: '#2563EB' },
           modal: {
-            ondismiss: () => setProcessing(false),
+            ondismiss: () => {
+              setProcessing(false);
+              showToast('Payment cancelled. No charges were made.', { type: 'info' });
+            },
           },
           handler: async (response: any) => {
             try {
@@ -296,7 +305,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
                 <div>
                   <div className="text-xs font-bold text-slate-800">Number of States</div>
-                  <div className="text-[11px] text-slate-500">₹24,999 per state (Annual · Whole state, priority leads)</div>
+                  <div className="text-[11px] text-slate-500">{checkoutPlan.priceLabel} per state (Annual · Whole state, priority leads)</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -458,10 +467,17 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
                     </div>
                     <button
                       type="button"
+                      disabled={currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'}
                       onClick={() => handleSelectPlan(plan)}
-                      className="mt-4 w-full min-h-11 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                      className={`mt-4 w-full min-h-11 py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
+                        currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                          : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'
+                      }`}
                     >
-                      {currentPlanId === plan.id ? 'Renew Plan' : plan.buttonText}
+                      {currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'
+                        ? 'Active Plan'
+                        : plan.buttonText}
                     </button>
                   </div>
                 ))}
@@ -505,10 +521,17 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
                     </div>
                     <button
                       type="button"
+                      disabled={currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'}
                       onClick={() => handleSelectPlan(plan)}
-                      className="mt-4 w-full min-h-11 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition-colors"
+                      className={`mt-4 w-full min-h-11 py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
+                        currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                          : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
+                      }`}
                     >
-                      {currentPlanId === plan.id ? 'Renew Plan' : plan.buttonText}
+                      {currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'
+                        ? 'Active Plan'
+                        : plan.buttonText}
                     </button>
                   </div>
                 ))}

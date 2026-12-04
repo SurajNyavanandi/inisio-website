@@ -114,8 +114,26 @@ export const generalApiLimiter = rateLimit({
   },
 });
 
+export const paymentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 25, // Limit each IP to 25 payment create/verify requests per windowMs
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: rateLimitKeyGenerator,
+  handler: (_req, res) => {
+    return sendError(
+      res,
+      'Too many payment requests from this IP. Please wait a few minutes and try again.',
+      429,
+      undefined,
+      'PAYMENT_RATE_LIMIT_EXCEEDED'
+    );
+  },
+});
+
 export default {
   authLimiter,
   otpLimiter,
   generalApiLimiter,
+  paymentLimiter,
 };

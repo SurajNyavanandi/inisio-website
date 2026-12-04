@@ -77,11 +77,10 @@ export interface CaMembershipPlanTier {
   buttonText: string;
 }
 
-const caInclusive = (total: number) => {
-  const basePriceInr = Number((total / (1 + MEMBERSHIP_GST_RATE)).toFixed(2));
-  const gstAmountInr = Number((total - basePriceInr).toFixed(2));
-  return { basePriceInr, gstAmountInr, totalPayableInr: total };
-};
+const formatInrLabel = (amount: number) =>
+  Number(amount || 0) <= 0
+    ? 'Free'
+    : `₹${Number(amount).toLocaleString('en-IN')}`;
 
 export const CA_FOUNDING_OFFER: CaMembershipPlanTier = {
   id: 'ca_founding_free',
@@ -100,11 +99,7 @@ export const CA_FOUNDING_OFFER: CaMembershipPlanTier = {
   leadPriority: 'standard',
   assessmentsSummary: 'First 10 client assessments free in first 6 months',
   positioning: 'Start with free client assessments and local promoter introductions while we build toward 1,000 CAs.',
-  features: [
-    'Client Assessments: First 10 free in your first 6 months (for existing clients)',
-    'Start: 6 months free covering your own city + 10 km radius, including 2 promoter intros',
-    'Early Members Bonus (toward 1,000 CAs): +6 months more free with 2 more promoter intros',
-  ],
+  features: [],
   badgeText: 'Basic · Free to Join',
   buttonText: 'Active Founding Offer',
 };
@@ -115,22 +110,19 @@ export const CA_CITY_PLANS: CaMembershipPlanTier[] = [
     group: 'city',
     name: '3 Months Plan',
     shortName: '3 Months',
-    priceInr: 9999,
-    ...caInclusive(9999),
+    priceInr: 0,
+    basePriceInr: 0,
     gstRate: MEMBERSHIP_GST_RATE,
-    priceLabel: '₹9,999',
+    gstAmountInr: 0,
+    totalPayableInr: 0,
+    priceLabel: '—',
     durationLabel: '3 months',
     validityDays: 90,
     coverage: '2–3 cities',
     leadPriority: 'standard',
     assessmentsSummary: 'Client project assessments & lead inbox',
     positioning: 'Entry multi-city coverage to receive promoter leads across 2–3 cities.',
-    features: [
-      '3 months active CA visibility across 2–3 cities',
-      'Standard daily promoter leads in your chosen services',
-      'Client project workspace & teaser tools',
-      'Price includes 18% GST',
-    ],
+    features: [],
     buttonText: 'Select 3 Months Plan',
   },
   {
@@ -138,22 +130,19 @@ export const CA_CITY_PLANS: CaMembershipPlanTier[] = [
     group: 'city',
     name: '6 Months Plan',
     shortName: '6 Months',
-    priceInr: 14999,
-    ...caInclusive(14999),
+    priceInr: 0,
+    basePriceInr: 0,
     gstRate: MEMBERSHIP_GST_RATE,
-    priceLabel: '₹14,999',
+    gstAmountInr: 0,
+    totalPayableInr: 0,
+    priceLabel: '—',
     durationLabel: '6 months',
     validityDays: 180,
     coverage: '2–3 cities',
     leadPriority: 'standard',
     assessmentsSummary: 'Client project assessments & lead inbox',
-    positioning: 'Half-year regional coverage across 2–3 cities at lower monthly cost.',
-    features: [
-      '6 months active CA visibility across 2–3 cities',
-      'Standard daily promoter leads in your chosen services',
-      'Client project workspace & teaser tools',
-      'Price includes 18% GST',
-    ],
+    positioning: 'Half-year regional coverage across 2–3 cities.',
+    features: [],
     popular: true,
     badgeText: 'Popular City Plan',
     buttonText: 'Select 6 Months Plan',
@@ -163,22 +152,19 @@ export const CA_CITY_PLANS: CaMembershipPlanTier[] = [
     group: 'city',
     name: '12 Months Plan',
     shortName: '12 Months',
-    priceInr: 16999,
-    ...caInclusive(16999),
+    priceInr: 0,
+    basePriceInr: 0,
     gstRate: MEMBERSHIP_GST_RATE,
-    priceLabel: '₹16,999',
+    gstAmountInr: 0,
+    totalPayableInr: 0,
+    priceLabel: '—',
     durationLabel: '12 months',
     validityDays: 365,
     coverage: '2–3 cities',
     leadPriority: 'standard',
     assessmentsSummary: 'Full-year regional assessment & lead workflow',
     positioning: 'Full-year coverage across 2–3 cities for steady regional advisory pipelines.',
-    features: [
-      '12 months active CA visibility across 2–3 cities',
-      'Standard daily promoter leads in your chosen services',
-      'Full-year client workspace & lender tracking',
-      'Price includes 18% GST',
-    ],
+    features: [],
     buttonText: 'Select 12 Months Plan',
   },
 ];
@@ -189,10 +175,12 @@ export const CA_PRIORITY_PLANS: CaMembershipPlanTier[] = [
     group: 'priority',
     name: 'State, Annual',
     shortName: 'State Annual',
-    priceInr: 24999,
-    ...caInclusive(24999),
+    priceInr: 0,
+    basePriceInr: 0,
     gstRate: MEMBERSHIP_GST_RATE,
-    priceLabel: '₹24,999',
+    gstAmountInr: 0,
+    totalPayableInr: 0,
+    priceLabel: '—',
     unitLabel: 'per state',
     supportsQuantity: true,
     durationLabel: '12 months',
@@ -201,12 +189,7 @@ export const CA_PRIORITY_PLANS: CaMembershipPlanTier[] = [
     leadPriority: 'priority',
     assessmentsSummary: 'Whole-state project mandates & priority daily leads',
     positioning: 'Whole-state coverage receiving each day’s leads first before standard plans.',
-    features: [
-      'Whole state coverage for 12 months (₹24,999 per state)',
-      'Priority leads: receives each day’s leads first',
-      'Collaborate & outsource across specialist consultants',
-      'Price includes 18% GST',
-    ],
+    features: [],
     badgeText: 'Priority Leads',
     buttonText: 'Select State Plan',
   },
@@ -215,22 +198,19 @@ export const CA_PRIORITY_PLANS: CaMembershipPlanTier[] = [
     group: 'priority',
     name: 'Pan-India, Annual',
     shortName: 'Pan-India Annual',
-    priceInr: 149999,
-    ...caInclusive(149999),
+    priceInr: 0,
+    basePriceInr: 0,
     gstRate: MEMBERSHIP_GST_RATE,
-    priceLabel: '₹1,49,999',
+    gstAmountInr: 0,
+    totalPayableInr: 0,
+    priceLabel: '—',
     durationLabel: '12 months',
     validityDays: 365,
     coverage: 'All states',
     leadPriority: 'priority',
     assessmentsSummary: 'All-India priority lead routing & multi-state mandates',
     positioning: 'All states coverage across India receiving each day’s leads first.',
-    features: [
-      'All states Pan-India coverage for 12 months',
-      'Priority leads: receives each day’s leads first',
-      'Full cross-India specialist network & outsourcing',
-      'Price includes 18% GST',
-    ],
+    features: [],
     badgeText: 'Pan-India Priority',
     buttonText: 'Select Pan-India Plan',
   },
@@ -297,7 +277,7 @@ export const MEMBERSHIP_PLAN_TIERS: MembershipPlanTier[] = [
     gstRate: 0,
     gstAmountInr: 0,
     totalPayableInr: 0,
-    priceLabel: '₹0',
+    priceLabel: 'Free',
     period: 'Free Plan',
     validityLabel: '—',
     validityDays: null,
@@ -306,26 +286,18 @@ export const MEMBERSHIP_PLAN_TIERS: MembershipPlanTier[] = [
     prosyncIntroIncluded: 0,
     positioning: 'Start your project assessment.',
     description: 'Start your project assessment with preliminary bankability insights and an editable teaser.',
-    features: [
-      'One project assessment',
-      'Preliminary project feasibility and bankability insights',
-      'Project cost and means-of-finance assessment',
-      'Indicative debt-to-equity analysis and DSCR',
-      'AI-generated project teaser',
-      'Personal project dashboard',
-      'Access to basic project tracking',
-    ],
+    features: [],
     buttonText: 'Start Free Assessment',
   },
   {
     id: 'promoter_boost',
     name: 'Promoter Boost',
-    basePriceInr: Number((3000 / (1 + MEMBERSHIP_GST_RATE)).toFixed(2)),
-    priceInr: 3000,
+    basePriceInr: 0,
+    priceInr: 0,
     gstRate: MEMBERSHIP_GST_RATE,
-    gstAmountInr: Number((3000 - Number((3000 / (1 + MEMBERSHIP_GST_RATE)).toFixed(2))).toFixed(2)),
-    totalPayableInr: 3000,
-    priceLabel: '₹3,000',
+    gstAmountInr: 0,
+    totalPayableInr: 0,
+    priceLabel: '—',
     period: '3 months from activation',
     validityLabel: '3 months',
     validityDays: 90,
@@ -334,14 +306,7 @@ export const MEMBERSHIP_PLAN_TIERS: MembershipPlanTier[] = [
     prosyncIntroIncluded: 1,
     positioning: 'Move your project forward with professional guidance.',
     description: 'Includes all Free Plan benefits, plus independent consultant and Prosync introductions.',
-    features: [
-      'One relevant independent consultant introduction',
-      'One introduction to Prosync Consulting, Inisio’s Featured Advisory Partner (2 consultants guaranteed)',
-      'Consultation request and follow-up tracking',
-      'Access to independent DPR, CMA and TEV professionals',
-      'Project documentation gap identification',
-      'Priority consultation coordination',
-    ],
+    features: [],
     popular: true,
     badgeText: 'Recommended Entry Paid Plan',
     buttonText: 'Upgrade to Promoter Boost',
@@ -349,12 +314,12 @@ export const MEMBERSHIP_PLAN_TIERS: MembershipPlanTier[] = [
   {
     id: 'promoter_plus',
     name: 'Promoter Plus',
-    basePriceInr: Number((9999 / (1 + MEMBERSHIP_GST_RATE)).toFixed(2)),
-    priceInr: 9999,
+    basePriceInr: 0,
+    priceInr: 0,
     gstRate: MEMBERSHIP_GST_RATE,
-    gstAmountInr: Number((9999 - Number((9999 / (1 + MEMBERSHIP_GST_RATE)).toFixed(2))).toFixed(2)),
-    totalPayableInr: 9999,
-    priceLabel: '₹9,999',
+    gstAmountInr: 0,
+    totalPayableInr: 0,
+    priceLabel: '—',
     period: '12 months from activation',
     validityLabel: '12 months',
     validityDays: 365,
@@ -363,21 +328,13 @@ export const MEMBERSHIP_PLAN_TIERS: MembershipPlanTier[] = [
     prosyncIntroIncluded: 1,
     positioning: 'Comprehensive support for serious project promoters.',
     description: 'Includes all Promoter Boost benefits, plus multi-project assessments and extended 12-month support.',
-    features: [
-      'Up to three project assessments during membership validity',
-      'Up to six professional introductions in total, including the Prosync introduction',
-      'Priority access to the Prosync advisory desk for suitable projects',
-      'Project readiness review and follow-up',
-      'Assistance identifying suitable funding pathways',
-      'Priority access to the Inisio consultant network',
-      'Extended project tracking for 12 months',
-    ],
+    features: [],
     buttonText: 'Upgrade to Promoter Plus',
   },
 ];
 
 export const MEMBERSHIP_COMPARISON_ROWS = [
-  { feature: 'Price', free: 'Free', boost: '₹3,000', plus: '₹9,999' },
+  { feature: 'Price', free: 'Free', boost: '—', plus: '—' },
   { feature: 'Validity', free: '—', boost: '3 months', plus: '12 months' },
   { feature: 'Project assessments', free: '1', boost: '1', plus: 'Up to 3' },
   { feature: 'Bankability insights', free: 'Yes', boost: 'Yes', plus: 'Yes' },
@@ -387,6 +344,91 @@ export const MEMBERSHIP_COMPARISON_ROWS = [
   { feature: 'Project readiness follow-up', free: 'Not included', boost: 'Basic', plus: 'Extended' },
   { feature: 'Project tracking', free: 'Basic', boost: '3 months', plus: '12 months' },
 ];
+
+let planSyncPromise: Promise<boolean> | null = null;
+let plansSyncedOnce = false;
+
+export const getPlanPriceLabel = (planId: string, fallback = '—'): string => {
+  const found =
+    MEMBERSHIP_PLAN_TIERS.find((p) => p.id === planId) ||
+    CA_CITY_PLANS.find((p) => p.id === planId) ||
+    CA_PRIORITY_PLANS.find((p) => p.id === planId);
+  return found?.priceLabel && found.priceLabel !== '—' ? found.priceLabel : fallback;
+};
+
+/**
+ * Hydrates all Promoter & CA plans directly from /api/payments/config (single source of truth).
+ */
+export const syncPlansFromServerConfig = async (): Promise<boolean> => {
+  if (plansSyncedOnce) return true;
+  if (planSyncPromise) return planSyncPromise;
+
+  planSyncPromise = api.payments
+    .getConfig()
+    .then((cfg: any) => {
+      const serverPromoter = Array.isArray(cfg?.promoterPlans) ? cfg.promoterPlans : [];
+      const serverCa = Array.isArray(cfg?.caPlans) ? cfg.caPlans : [];
+
+      for (const sp of serverPromoter) {
+        const target = MEMBERSHIP_PLAN_TIERS.find((p) => p.id === sp.id);
+        if (!target) continue;
+        target.name = sp.name || target.name;
+        target.basePriceInr = Number(sp.basePriceInr || 0);
+        target.gstRate = Number(sp.gstRate ?? MEMBERSHIP_GST_RATE);
+        target.gstAmountInr = Number(sp.gstAmountInr || 0);
+        target.totalPayableInr = Number(sp.totalPayableInr || 0);
+        target.priceInr = target.totalPayableInr;
+        target.priceLabel = formatInrLabel(target.totalPayableInr);
+        target.validityLabel = sp.validityLabel || target.validityLabel;
+        target.validityDays = sp.validityDays ?? target.validityDays;
+        target.assessmentsIncluded = Number(sp.assessmentsLimit ?? target.assessmentsIncluded);
+        target.consultantIntroIncluded = Number(sp.consultantIntroLimit ?? target.consultantIntroIncluded);
+        target.prosyncIntroIncluded = Number(sp.prosyncIntroLimit ?? target.prosyncIntroIncluded);
+        if (Array.isArray(sp.features)) target.features = [...sp.features];
+      }
+
+      const boostPlan = MEMBERSHIP_PLAN_TIERS.find((p) => p.id === 'promoter_boost');
+      const plusPlan = MEMBERSHIP_PLAN_TIERS.find((p) => p.id === 'promoter_plus');
+      if (boostPlan && plusPlan) {
+        MEMBERSHIP_COMPARISON_ROWS[0].boost = boostPlan.priceLabel;
+        MEMBERSHIP_COMPARISON_ROWS[0].plus = plusPlan.priceLabel;
+        MEMBERSHIP_COMPARISON_ROWS[1].boost = boostPlan.validityLabel;
+        MEMBERSHIP_COMPARISON_ROWS[1].plus = plusPlan.validityLabel;
+      }
+
+      for (const sc of serverCa) {
+        const target =
+          sc.id === CA_FOUNDING_OFFER.id
+            ? CA_FOUNDING_OFFER
+            : CA_CITY_PLANS.find((p) => p.id === sc.id) || CA_PRIORITY_PLANS.find((p) => p.id === sc.id);
+        if (!target) continue;
+        target.basePriceInr = Number(sc.basePriceInr || 0);
+        target.gstRate = Number(sc.gstRate ?? 0);
+        target.gstAmountInr = Number(sc.gstAmountInr || 0);
+        target.totalPayableInr = Number(sc.totalPayableInr || 0);
+        target.priceInr = target.totalPayableInr;
+        if (target.id !== 'ca_founding_free') {
+          target.priceLabel = formatInrLabel(target.totalPayableInr);
+        }
+        target.durationLabel = sc.validityLabel || target.durationLabel;
+        target.validityDays = Number(sc.validityDays ?? target.validityDays);
+        if (sc.coverage) target.coverage = sc.coverage;
+        if (Array.isArray(sc.features)) target.features = [...sc.features];
+      }
+
+      plansSyncedOnce = true;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('inisio_plans_synced'));
+      }
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      planSyncPromise = null;
+    });
+
+  return planSyncPromise;
+};
 
 export const OFFICIAL_DISCLAIMERS = {
   membership: {

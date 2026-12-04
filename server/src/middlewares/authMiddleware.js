@@ -41,6 +41,9 @@ export const authenticateUser = async (req, res, next) => {
             user = await User.findOne({ email: String(decoded.email).toLowerCase().trim() }).select('-password');
           }
           if (user) {
+            if (['suspended', 'inactive', 'blocked'].includes(String(user.status || '').toLowerCase())) {
+              return sendError(res, 'Your account is suspended or inactive. Please contact support.', 403);
+            }
             if (Number(user.tokenVersion || 0) !== Number(decoded.tokenVersion ?? 0)) {
               return sendError(res, 'Session has been revoked. Please sign in again.', 401);
             }
@@ -57,6 +60,9 @@ export const authenticateUser = async (req, res, next) => {
       }
 
       const memUser = findMemoryUserById(decoded.id) || (decoded.email ? findMemoryUserByEmail(decoded.email) : null);
+      if (memUser && ['suspended', 'inactive', 'blocked'].includes(String(memUser.status || '').toLowerCase())) {
+        return sendError(res, 'Your account is suspended or inactive. Please contact support.', 403);
+      }
       if (memUser && Number(memUser.tokenVersion || 0) !== Number(decoded.tokenVersion ?? 0)) {
         return sendError(res, 'Session has been revoked. Please sign in again.', 401);
       }

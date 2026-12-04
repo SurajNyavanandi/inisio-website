@@ -13,7 +13,11 @@ import {
   TAB_PATHS,
   getTabFromLocation,
 } from './constants/routes';
-import { canUserStartAssessment, fetchServerAssessmentQuota } from './utils/membershipStore';
+import {
+  canUserStartAssessment,
+  fetchServerAssessmentQuota,
+  syncPlansFromServerConfig,
+} from './utils/membershipStore';
 import { getStoredLeads } from './utils/leadStore';
 import { recordPageView } from './utils/visitorStore';
 import { recordUserLogin } from './utils/userStore';
@@ -130,6 +134,34 @@ export default function App() {
     return () => {
       isMounted = false;
     };
+  }, []);
+
+  useEffect(() => {
+    syncPlansFromServerConfig();
+  }, []);
+
+  // Keep currentUser synced immediately whenever membership is activated in any modal/page
+  useEffect(() => {
+    const handleMembershipUpdated = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (!detail) return;
+      setCurrentUser((prev) => {
+        if (!prev) return prev;
+        const updated: AuthUser = {
+          ...prev,
+          membershipPlanId: detail.planId || prev.membershipPlanId,
+          membershipTier: detail.planName || prev.membershipTier,
+          membershipPlan: detail.planName || prev.membershipPlan,
+          membershipStatus: 'Active',
+          membershipActivatedAt: detail.activatedAt || prev.membershipActivatedAt,
+          membershipExpiresAt: detail.expiresAt || prev.membershipExpiresAt,
+        };
+        localStorage.setItem('inisio_active_user', JSON.stringify(updated));
+        return updated;
+      });
+    };
+    window.addEventListener('inisio_membership_updated', handleMembershipUpdated);
+    return () => window.removeEventListener('inisio_membership_updated', handleMembershipUpdated);
   }, []);
 
   // Handle #admin / ?admin / URL password-reset or CA-claim links and anchor scrolling
