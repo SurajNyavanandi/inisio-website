@@ -90,7 +90,12 @@ async function startServer() {
   });
 }
 
-if (process.env.NODE_ENV !== 'test') {
+const isVercelRuntime = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
+
+if (isVercelRuntime) {
+  app.use(notFound);
+  app.use(errorHandler);
+} else if (process.env.NODE_ENV !== 'test') {
   startServer().catch((err) => {
     logger.error(`Failed to start server: ${err.message}`, { stack: err.stack });
     process.exit(1);

@@ -24,8 +24,6 @@ export const getAuthToken = (): string | null => {
   return null;
 };
 
-const PRODUCTION_BACKEND_ORIGIN = 'https://inisio.onrender.com';
-
 export const getApiBaseUrl = (): string => {
   const configuredUrl = (
     import.meta.env.VITE_BACKEND_URL ||
@@ -41,10 +39,7 @@ export const getApiBaseUrl = (): string => {
     return baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
   }
 
-  if (import.meta.env.PROD) {
-    return `${PRODUCTION_BACKEND_ORIGIN}/api`;
-  }
-
+  // Same-origin /api path works for both Vite dev proxy and Vercel Services rewrites
   return '/api';
 };
 

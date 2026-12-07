@@ -8,7 +8,7 @@ import hpp from 'hpp';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { isDBConnected } from './config/db.js';
+import connectDB, { isDBConnected } from './config/db.js';
 import apiRouter from './routes/index.js';
 import visitorRoutes from './routes/visitorRoutes.js';
 import { handleWebhook } from './controllers/paymentController.js';
@@ -55,9 +55,12 @@ app.use(
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       const cleanOrigin = origin.trim().replace(/\/$/, '');
+      const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.replace(/^https?:\/\//, '')}` : '';
       if (
         (!config.isProduction && allowedOrigins.includes('*')) ||
-        allowedOrigins.includes(cleanOrigin)
+        allowedOrigins.includes(cleanOrigin) ||
+        (vercelOrigin && cleanOrigin === vercelOrigin) ||
+        (process.env.VERCEL && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin))
       ) {
         return callback(null, true);
       }
@@ -83,6 +86,14 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(mongoSanitize({ replaceWith: '_' }));
 app.use(hpp());
 app.use(httpLogger);
+
+// Ensure MongoDB connection is established on serverless cold starts (e.g. Vercel Express)
+app.use(async (req, res, next) => {
+  if (!isDBConnected() && process.env.NODE_ENV !== 'test') {
+    await connectDB().catch(() => null);
+  }
+  next();
+});
 
 app.get('/health', (req, res) => {
   if (isDBConnected()) {
