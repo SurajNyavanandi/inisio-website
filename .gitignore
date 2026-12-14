@@ -67,3 +67,9 @@ Thumbs.db
 **/.vite/
 **/.vite-temp/
 .eslintcache
+
+# Playwright E2E Artifacts
+playwright-report/
+test-results/
+blob-report/
+e2e/.seed-meta.json

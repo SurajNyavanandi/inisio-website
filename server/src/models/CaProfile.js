@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import validator from 'validator';
 
 const caProfileSchema = new mongoose.Schema(
   {
@@ -12,10 +13,10 @@ const caProfileSchema = new mongoose.Schema(
       required: [true, 'CA Email is required'],
       trim: true,
       lowercase: true,
-      match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
-        'Please add a valid email address',
-      ],
+      validate: {
+        validator: (value) => validator.isEmail(String(value || '')),
+        message: 'Please add a valid email address',
+      },
     },
     phone: {
       type: String,
@@ -58,7 +59,7 @@ const caProfileSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'invited', 'claimed', 'activated'],
+      enum: ['pending', 'invited', 'claimed', 'activated', 'rejected', 'revoked'],
       default: 'pending',
       index: true,
     },

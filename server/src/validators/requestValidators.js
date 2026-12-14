@@ -74,7 +74,7 @@ export const registerSchema = z
     password: strongPasswordSchema,
     phone: z.string().optional(),
     company: z.string().max(150).optional(),
-    role: z.enum(['user', 'ca', 'dpr_consultant', 'prosync', 'promoter']).default('user').optional(),
+    role: z.enum(['user', 'dpr_consultant', 'prosync', 'promoter']).default('user').optional(),
   })
   .strict();
 
@@ -109,6 +109,13 @@ export const resetPasswordSchema = z
   .object({
     email: normalizedEmailSchema,
     otp: z.string().trim().refine((val) => validator.isNumeric(val, { no_symbols: true }) && val.length === 6, 'OTP must be exactly 6 digits'),
+    newPassword: strongPasswordSchema,
+  })
+  .strict();
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required').max(100),
     newPassword: strongPasswordSchema,
   })
   .strict();
@@ -155,14 +162,45 @@ export const caProfileCreateSchema = z
   .object({
     name: z.string().trim().min(2, 'CA name is required').max(120),
     email: normalizedEmailSchema,
-    phone: z.string().max(30).optional(),
+    phone: z.string().trim().min(10, 'Phone number is required (10-digit Indian mobile)').max(30),
     firmName: z.string().max(160).optional(),
-    membershipNumber: z.string().max(60).optional(),
+    membershipNumber: z
+      .string()
+      .trim()
+      .max(60)
+      .optional()
+      .refine(
+        (val) => !val || /^[A-Z0-9\-\/\s]{4,24}$/i.test(val),
+        'Invalid ICAI membership number format (4-24 alphanumeric characters)'
+      ),
     city: z.string().max(80).optional(),
     state: z.string().max(80).optional(),
     sourceTag: z.string().max(80).optional(),
   })
   .passthrough();
+
+export const caProfileUpdateSchema = z
+  .object({
+    name: z.string().trim().min(2, 'CA name must be at least 2 characters').max(120).optional(),
+    phone: z.string().trim().min(10, 'Valid 10-digit mobile number is required').max(30).optional(),
+    firmName: z.string().trim().max(160).optional(),
+    membershipNumber: z
+      .string()
+      .trim()
+      .max(60)
+      .optional()
+      .refine(
+        (val) => !val || /^[A-Z0-9\-\/\s]{4,24}$/i.test(val),
+        'Invalid ICAI membership number format (4-24 alphanumeric characters)'
+      ),
+    city: z.string().trim().max(80).optional(),
+    state: z.string().trim().max(80).optional(),
+    sourceTag: z.string().trim().max(80).optional(),
+    notes: z.string().trim().max(2000).optional(),
+    status: z.enum(['pending', 'invited', 'claimed', 'activated', 'rejected', 'revoked']).optional(),
+  })
+  .strict()
+  .refine((d) => Object.keys(d).length > 0, 'At least one field to update is required');
 
 export const activateCaSchema = z
   .object({
@@ -244,6 +282,25 @@ export const statusOnlySchema = z
     notes: z.string().trim().max(2000).optional(),
   })
   .strict();
+
+export const introductionStatusUpdateSchema = z
+  .object({
+    status: z.string().trim().min(1, 'Status is required').max(80).optional(),
+    feedback: z.string().trim().max(2000).optional(),
+    notes: z.string().trim().max(2000).optional(),
+    callCenterStatus: z.string().trim().max(300).optional(),
+    whatsappSharedToConsultant: z.boolean().optional(),
+  })
+  .strict()
+  .refine(
+    (d) =>
+      d.status !== undefined ||
+      d.callCenterStatus !== undefined ||
+      d.whatsappSharedToConsultant !== undefined ||
+      d.feedback !== undefined ||
+      d.notes !== undefined,
+    'At least one introduction status or tracking field is required'
+  );
 
 export const introductionCreateSchema = z
   .object({
@@ -385,6 +442,115 @@ export const promoterFundAssistanceSchema = z
   })
   .strict();
 
+export const assessmentEvaluateSchema = z
+  .object({
+    industry: z.string().trim().min(1, 'Industry is required').max(150),
+    projectCostCr: z.coerce.number().finite().positive('Project cost must be greater than zero').max(100000),
+    equityPercent: z.coerce.number().finite().min(0).max(100).optional(),
+    promoterExpYears: z.coerce.number().finite().min(0).max(100).optional(),
+    landStatus: z.string().trim().max(60).optional(),
+    targetBankType: z.string().trim().max(60).optional(),
+    email: normalizedEmailSchema.optional().or(z.literal('')),
+  })
+  .passthrough();
+
+export const assessmentQuickCalcSchema = z
+  .object({
+    industry: z.string().trim().max(150).optional(),
+    projectCostCr: z.coerce.number().finite().positive('Project cost must be greater than zero').max(100000).optional(),
+    equityPercent: z.coerce.number().finite().min(0).max(100).optional(),
+    promoterExpYears: z.coerce.number().finite().min(0).max(100).optional(),
+    landStatus: z.string().trim().max(60).optional(),
+    targetBankType: z.string().trim().max(60).optional(),
+  })
+  .passthrough();
+
+export const leadUpdateSchema = z
+  .object({
+    fullName: z.string().trim().min(1).max(150).optional(),
+    promoterName: z.string().trim().min(1).max(150).optional(),
+    projectName: z.string().trim().min(1).max(200).optional(),
+    industry: z.string().trim().max(150).optional(),
+    location: z.string().trim().max(160).optional(),
+    email: normalizedEmailSchema.optional().or(z.literal('')),
+    mobile: z.string().trim().max(24).optional(),
+    status: z.string().trim().min(1).max(80).optional(),
+    capexCr: z.coerce.number().finite().min(0).max(100000).optional(),
+    loanCr: z.coerce.number().finite().min(0).max(100000).optional(),
+    equityCr: z.coerce.number().finite().min(0).max(100000).optional(),
+    dscr: z.coerce.number().finite().min(0).max(100).optional(),
+    feasibilityScore: z.coerce.number().finite().min(0).max(100).optional(),
+    caReviewNotes: z.string().trim().max(4000).optional(),
+    notes: z.string().trim().max(4000).optional(),
+    assignedCA: z.string().trim().max(160).optional(),
+    dprAssignedTo: z.string().trim().max(160).optional(),
+    consultationAssignedTo: z.string().trim().max(160).optional(),
+    assignedBank: z.string().trim().max(160).optional(),
+  })
+  .passthrough();
+
+export const projectUpdateSchema = z
+  .object({
+    promoterName: z.string().trim().min(1).max(150).optional(),
+    projectName: z.string().trim().min(1).max(200).optional(),
+    industry: z.string().trim().max(150).optional(),
+    location: z.string().trim().max(160).optional(),
+    email: normalizedEmailSchema.optional().or(z.literal('')),
+    mobile: z.string().trim().max(24).optional(),
+    capexCr: z.coerce.number().finite().min(0).max(100000).optional(),
+    loanCr: z.coerce.number().finite().min(0).max(100000).optional(),
+    equityCr: z.coerce.number().finite().min(0).max(100000).optional(),
+    dscr: z.coerce.number().finite().min(0).max(100).optional(),
+    feasibilityScore: z.coerce.number().finite().min(0).max(100).optional(),
+    status: z.string().trim().min(1).max(80).optional(),
+    caReviewNotes: z.string().trim().max(4000).optional(),
+  })
+  .passthrough();
+
+export const projectAuditSchema = z
+  .object({
+    status: z.string().trim().min(1).max(80).optional(),
+    cmaAuditStatus: z.string().trim().min(1).max(80).optional(),
+    bankabilityStatus: z.string().trim().min(1).max(80).optional(),
+    caReviewNotes: z.string().trim().max(4000).optional(),
+    assignedCA: z.string().trim().max(160).optional(),
+    dscr: z.coerce.number().finite().min(0).max(100).optional(),
+    debtEquityRatio: z.union([z.string().trim().max(40), z.coerce.number().finite().min(0).max(100)]).optional(),
+  })
+  .passthrough();
+
+export const cardScanSchema = z
+  .object({
+    rawText: z.string().max(20000).optional(),
+    ocrText: z.string().max(20000).optional(),
+    imageDataUrl: z.string().max(1500000).optional(),
+    name: z.string().trim().max(120).optional(),
+    email: z.string().trim().max(160).optional(),
+    phone: z.string().trim().max(30).optional(),
+    firmName: z.string().trim().max(160).optional(),
+    membershipNumber: z.string().trim().max(60).optional(),
+    city: z.string().trim().max(80).optional(),
+    state: z.string().trim().max(80).optional(),
+  })
+  .passthrough();
+
+export const caDuplicateCheckSchema = z
+  .object({
+    email: z.string().trim().max(160).optional().or(z.literal('')),
+    phone: z.string().trim().max(30).optional().or(z.literal('')),
+    membershipNumber: z.string().trim().max(60).optional().or(z.literal('')),
+    excludeId: z.string().trim().max(120).optional().or(z.literal('')),
+  })
+  .strict();
+
+export const emailTemplateUpdateSchema = z
+  .object({
+    subject: z.string().trim().min(2, 'Template subject is required').max(300),
+    html: z.string().trim().min(5, 'Template HTML is required').max(50000),
+    text: z.string().trim().max(20000).optional(),
+  })
+  .strict();
+
 export const validateBody = (requiredFields = []) => {
   return (req, res, next) => {
     const missing = [];
@@ -454,10 +620,12 @@ export default {
   otpVerifySchema,
   emailOnlySchema,
   resetPasswordSchema,
+  changePasswordSchema,
   updateProfileSchema,
   createOrderSchema,
   verifyPaymentSchema,
   caProfileCreateSchema,
+  caProfileUpdateSchema,
   activateCaSchema,
   leadCreateSchema,
   userRoleUpdateSchema,
@@ -466,6 +634,7 @@ export default {
   contactUpdateSchema,
   consultationCreateSchema,
   statusOnlySchema,
+  introductionStatusUpdateSchema,
   introductionCreateSchema,
   projectCreateSchema,
   visitorTrackSchema,
@@ -475,6 +644,14 @@ export default {
   leadProgressSchema,
   journeyActionSchema,
   promoterFundAssistanceSchema,
+  assessmentEvaluateSchema,
+  assessmentQuickCalcSchema,
+  leadUpdateSchema,
+  projectUpdateSchema,
+  projectAuditSchema,
+  cardScanSchema,
+  caDuplicateCheckSchema,
+  emailTemplateUpdateSchema,
   validateBody,
   validateIndianPhone,
 };

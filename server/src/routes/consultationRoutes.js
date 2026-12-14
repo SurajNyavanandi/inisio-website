@@ -13,6 +13,7 @@ import {
   validateSchema,
   consultationCreateSchema,
   statusOnlySchema,
+  introductionStatusUpdateSchema,
   introductionCreateSchema,
   validateIndianPhone,
 } from '../validators/requestValidators.js';
@@ -22,7 +23,7 @@ const router = express.Router();
 // Consultant Introduction Discovery & Tracking (reuses consultation workflow)
 router.get('/introductions', authenticateUser, getIntroductions);
 router.post('/introductions', authenticateUser, validateSchema(introductionCreateSchema), createIntroduction);
-router.put('/introductions/:id/status', authenticateUser, restrictSuperAdminViewer, authorizeRoles('admin', 'ca', 'prosync', 'ca_admin'), validateSchema(statusOnlySchema), updateIntroductionTrackingStatus);
+router.put('/introductions/:id/status', authenticateUser, restrictSuperAdminViewer, authorizeRoles('admin', 'ca', 'prosync', 'ca_admin'), validateSchema(introductionStatusUpdateSchema), updateIntroductionTrackingStatus);
 
 // Public booking
 router.post('/', validateSchema(consultationCreateSchema), validateIndianPhone('phone'), createConsultation);

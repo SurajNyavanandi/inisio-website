@@ -1124,82 +1124,139 @@ export const sendPaymentInvoiceEmail = async ({
   paymentId = '',
   orderId = '',
   paidAt = new Date(),
+  expiresAt = null,
 }) => {
   const cleanTo = String(to || '').trim().toLowerCase();
   if (!cleanTo || !cleanTo.includes('@')) return null;
 
-  const recipientName = (name || 'Customer').trim();
+  const recipientName = String(name || 'Customer').trim() || 'Customer';
+  const cleanInvoiceNo = String(invoiceNumber || '').trim();
+  const cleanPlanName = String(planName || 'Inisio Plan').trim();
+  const cleanBillingCycle = String(billingCycle || '').trim();
+  const cleanCurrency = String(currency || 'INR').trim().toUpperCase();
+  const cleanPaymentId = String(paymentId || '').trim();
+  const cleanOrderId = String(orderId || '').trim();
+
   const formattedDate = `${new Date(paidAt).toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
     timeZone: 'Asia/Kolkata',
   })} IST`;
+  const formattedExpiry = expiresAt
+    ? `${new Date(expiresAt).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
+      })} IST`
+    : '';
   const baseStr = Number(baseAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const gstStr = Number(gstAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const totalStr = Number(amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const itemLabel = `${cleanPlanName}${cleanBillingCycle ? ` (${cleanBillingCycle})` : ''}`;
 
   const text = [
     `Hi ${recipientName},`,
     '',
-    `Thank you for your payment. Here is your invoice:`,
-    `Invoice No: ${invoiceNumber}`,
+    'Thank you for your payment. Here is your Inisio Tax Invoice:',
+    `Invoice No: ${cleanInvoiceNo}`,
     `Date: ${formattedDate}`,
-    `Status: Paid`,
-    `Item: ${planName}${billingCycle ? ` (${billingCycle})` : ''}`,
-    `Base Amount: ${currency} ${baseStr}`,
-    `GST (18%): ${currency} ${gstStr}`,
-    `Total Paid: ${currency} ${totalStr}`,
-    `Payment ID: ${paymentId}`,
-    `Order ID: ${orderId}`,
+    'Status: Paid',
+    `Item: ${itemLabel}`,
+    ...(formattedExpiry ? [`Valid Until: ${formattedExpiry}`] : []),
+    `Base Amount: ${cleanCurrency} ${baseStr}`,
+    `GST (18%): ${cleanCurrency} ${gstStr}`,
+    `Total Paid: ${cleanCurrency} ${totalStr}`,
+    `Payment ID: ${cleanPaymentId}`,
+    `Order ID: ${cleanOrderId}`,
     '',
-    `— Inisio Advisory`,
+    'Inisio Advisory',
   ].join('\n');
 
-  const html = `
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f1f5f9;padding-bottom:14px;margin-bottom:18px;">
-        <div>
-          <div style="font-size:16px;font-weight:700;color:#0f172a;">Inisio Invoice</div>
-          <div style="font-size:12px;color:#64748b;">${invoiceNumber} · ${formattedDate}</div>
-        </div>
-        <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;">PAID</span>
-      </div>
-      <p style="font-size:13px;color:#334155;margin:0 0 16px;">Hi ${recipientName}, thank you for your payment.</p>
-      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
-        <tr>
-          <td style="padding:8px 0;color:#64748b;">Item</td>
-          <td style="padding:8px 0;text-align:right;font-weight:600;color:#0f172a;">${planName}${billingCycle ? ` (${billingCycle})` : ''}</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 0;color:#64748b;">Base Amount</td>
-          <td style="padding:8px 0;text-align:right;color:#0f172a;">${currency} ${baseStr}</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 0;color:#64748b;">GST (18%)</td>
-          <td style="padding:8px 0;text-align:right;color:#0f172a;">${currency} ${gstStr}</td>
-        </tr>
-        <tr style="border-top:1px solid #e2e8f0;">
-          <td style="padding:10px 0 0;font-weight:700;color:#0f172a;">Total Paid</td>
-          <td style="padding:10px 0 0;text-align:right;font-weight:700;color:#0f172a;">${currency} ${totalStr}</td>
-        </tr>
-      </table>
-      <div style="font-size:11px;color:#64748b;border-top:1px solid #f1f5f9;padding-top:12px;line-height:1.6;">
-        <div><strong>Customer:</strong> ${recipientName} (${cleanTo})</div>
-        <div><strong>Payment ID:</strong> ${paymentId}</div>
-        <div><strong>Order ID:</strong> ${orderId}</div>
-      </div>
-    </div>
-  `;
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Invoice ${escapeHtml(cleanInvoiceNo)}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+          <tr>
+            <td style="padding:20px 26px;border-bottom:1px solid #f1f5f9;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td>
+                    <div style="font-size:16px;font-weight:800;color:#0f172a;">Inisio Tax Invoice</div>
+                    <div style="font-size:12px;color:#64748b;margin-top:2px;">${escapeHtml(cleanInvoiceNo)} &middot; ${escapeHtml(formattedDate)}</div>
+                  </td>
+                  <td align="right" style="vertical-align:top;">
+                    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:11px;font-weight:700;">PAID</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 26px;">
+              <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#334155;">Hi ${escapeHtml(recipientName)}, thank you for your payment.</p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:13px;margin-bottom:18px;">
+                <tr>
+                  <td style="padding:8px 0;color:#64748b;border-bottom:1px solid #f1f5f9;">Plan / Item</td>
+                  <td align="right" style="padding:8px 0;font-weight:600;color:#0f172a;border-bottom:1px solid #f1f5f9;">${escapeHtml(itemLabel)}</td>
+                </tr>
+                ${
+                  formattedExpiry
+                    ? `<tr>
+                  <td style="padding:8px 0;color:#64748b;border-bottom:1px solid #f1f5f9;">Valid Until</td>
+                  <td align="right" style="padding:8px 0;color:#0f172a;border-bottom:1px solid #f1f5f9;">${escapeHtml(formattedExpiry)}</td>
+                </tr>`
+                    : ''
+                }
+                <tr>
+                  <td style="padding:8px 0;color:#64748b;border-bottom:1px solid #f1f5f9;">Base Amount</td>
+                  <td align="right" style="padding:8px 0;color:#0f172a;border-bottom:1px solid #f1f5f9;">${escapeHtml(cleanCurrency)} ${escapeHtml(baseStr)}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;color:#64748b;border-bottom:1px solid #e2e8f0;">GST (18%)</td>
+                  <td align="right" style="padding:8px 0;color:#0f172a;border-bottom:1px solid #e2e8f0;">${escapeHtml(cleanCurrency)} ${escapeHtml(gstStr)}</td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 0 0;font-weight:700;color:#0f172a;font-size:14px;">Total Paid</td>
+                  <td align="right" style="padding:12px 0 0;font-weight:700;color:#0f172a;font-size:14px;">${escapeHtml(cleanCurrency)} ${escapeHtml(totalStr)}</td>
+                </tr>
+              </table>
+              <div style="padding:12px 14px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:11px;color:#64748b;line-height:1.65;">
+                <div><strong>Customer:</strong> ${escapeHtml(recipientName)} (${escapeHtml(cleanTo)})</div>
+                <div><strong>Payment ID:</strong> ${escapeHtml(cleanPaymentId)}</div>
+                <div><strong>Order ID:</strong> ${escapeHtml(cleanOrderId)}</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:14px 26px;background-color:#f8fafc;border-top:1px solid #f1f5f9;">
+              <p style="margin:0;font-size:11px;color:#94a3b8;">Inisio Advisory &middot; Automated Payment Receipt (No Auto-Renewal)</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
   return sendEmail(
     {
       to: cleanTo,
-      subject: `Invoice ${invoiceNumber} — ${planName}`,
+      subject: `Invoice ${cleanInvoiceNo} — ${cleanPlanName}`,
       text,
       html,
     },
-    { type: 'payment_invoice', invoiceNumber, orderId }
+    { type: 'payment_invoice', invoiceNumber: cleanInvoiceNo, orderId: cleanOrderId }
   );
 };
 

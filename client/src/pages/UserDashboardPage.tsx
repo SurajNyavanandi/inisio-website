@@ -38,6 +38,7 @@ import {
 import { api } from '../api/apiClient';
 import { NearbyConsultantModal, DirectoryConsultant } from '../components/common/NearbyConsultantModal';
 import { PdfPreviewModal, PdfPreviewState } from '../components/common/PdfPreviewModal';
+import { InvoiceReceiptModal, InvoiceReceiptData } from '../components/common/InvoiceReceiptModal';
 import { ExecutionJourneyPanel } from '../components/common/ExecutionJourneyPanel';
 import { LocationDropdowns } from '../components/common/LocationDropdowns';
 import { UISelect } from '../components/common/ui/Select';
@@ -106,6 +107,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const [introductions, setIntroductions] = useState<any[]>([]);
   const [introductionsLoading, setIntroductionsLoading] = useState(false);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
+  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceReceiptData | null>(null);
   const [nearbyModalOpen, setNearbyModalOpen] = useState(false);
   const [selectedConsultant, setSelectedConsultant] = useState<DirectoryConsultant | null>(null);
   const [selectedJourneyProjectId, setSelectedJourneyProjectId] = useState<string>('');
@@ -403,7 +405,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         <button
           type="button"
           onClick={handleStartNewAssessment}
-          className="w-full min-h-[44px] lg:min-h-0 py-2.5 px-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+          className="w-full min-h-11 lg:min-h-0 py-2.5 px-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5 shrink-0" />
           <span>{quotaStatus && !quotaStatus.allowed ? 'Upgrade for New Project' : 'Appraise Project'}</span>
@@ -417,7 +419,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               setSelectedConsultant(null);
               setNearbyModalOpen(true);
             }}
-            className="w-full min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <Users className="w-4 h-4 shrink-0" />
             <span>Find a Consultant</span>
@@ -426,7 +428,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           <button
             type="button"
             onClick={() => onOpenMembership('', 'promoter_plus')}
-            className="w-full min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <Crown className="w-4 h-4 shrink-0" />
             <span>Upgrade / Renew Plan</span>
@@ -436,7 +438,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             <button
               type="button"
               onClick={handleStartNewAssessment}
-              className="flex-1 min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="flex-1 min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>{quotaStatus && !quotaStatus.allowed ? 'Upgrade Plan' : 'New Project Appraisal'}</span>
@@ -445,7 +447,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('consultations')}
-                className="min-h-[44px] px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                className="min-h-11 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Users className="w-4 h-4 shrink-0" />
                 <span>Find a Consultant</span>
@@ -461,7 +463,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             onClick={loadUserProjects}
             disabled={loading}
             aria-label="Refresh projects"
-            className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[36px] px-2.5 sm:px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="min-w-11 min-h-11 sm:min-w-0 sm:min-h-9 px-2.5 sm:px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
@@ -490,7 +492,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                 <button
                   type="button"
                   onClick={handleStartNewAssessment}
-                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-11 sm:min-h-9.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{quotaStatus && !quotaStatus.allowed ? 'Upgrade for More Projects' : 'New Project Appraisal'}</span>
@@ -498,7 +500,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('consultations')}
-                  className="min-h-[44px] sm:min-h-[38px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-11 sm:min-h-9.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Users className="w-3.5 h-3.5" />
                   <span>Find a Consultant</span>
@@ -555,7 +557,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => handleSelectTab('projects')}
-                  className="min-h-[44px] sm:min-h-0 px-2 sm:px-0 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                  className="min-h-11 sm:min-h-0 px-2 sm:px-0 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                 >
                   <span>View All ({leads.length})</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -574,7 +576,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenAssessment()}
-                    className="min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                    className="min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
                   >
                     Start First Project Appraisal
                   </button>
@@ -610,7 +612,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                         type="button"
                         onClick={() => handleOpenProjectPdf(lead, 'teaser')}
                         title="Preview Project Teaser PDF"
-                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                        className="min-h-11 sm:min-h-8.5 px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
                       >
                         <Eye className="w-3.5 h-3.5 shrink-0" />
                         <span>Teaser PDF</span>
@@ -619,7 +621,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                         type="button"
                         onClick={() => handleOpenProjectPdf(lead, 'dpr')}
                         title="Preview DPR Executive Summary PDF"
-                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                        className="min-h-11 sm:min-h-8.5 px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
                       >
                         <FileCheck className="w-3.5 h-3.5 shrink-0" />
                         <span>DPR PDF</span>
@@ -628,7 +630,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                         type="button"
                         onClick={() => handleDownloadProjectChecklist(lead)}
                         title="Download Project Document Checklist PDF"
-                        className="min-h-[44px] sm:min-h-[34px] px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 bg-slate-100 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                        className="min-h-11 sm:min-h-8.5 px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-700 bg-slate-100 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
                       >
                         <FileText className="w-3.5 h-3.5 shrink-0" />
                         <span>Checklist</span>
@@ -636,7 +638,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenProjectJourney(lead)}
-                        className="min-h-[44px] sm:min-h-[34px] px-3 py-2 sm:py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                        className="min-h-11 sm:min-h-8.5 px-3 py-2 sm:py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
                       >
                         <GitBranch className="w-3.5 h-3.5 shrink-0" />
                         <span>Journey</span>
@@ -644,7 +646,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenAssessment(lead)}
-                        className="min-h-[44px] sm:min-h-[34px] px-3 py-2 sm:py-1.5 text-xs font-semibold text-blue-600 bg-blue-50/70 sm:bg-transparent hover:bg-blue-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
+                        className="min-h-11 sm:min-h-8.5 px-3 py-2 sm:py-1.5 text-xs font-semibold text-blue-600 bg-blue-50/70 sm:bg-transparent hover:bg-blue-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap"
                       >
                         View / Resume
                       </button>
@@ -699,7 +701,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenAssessment()}
-                    className="min-h-[44px] px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                    className="min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
                   >
                     Start First Project Appraisal
                   </button>
@@ -738,7 +740,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => handleOpenProjectPdf(lead, 'teaser')}
-                      className="min-h-[44px] px-2.5 py-2 text-xs font-semibold text-slate-700 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                      className="min-h-11 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
                       <Eye className="w-3.5 h-3.5 shrink-0" />
                       <span>Teaser</span>
@@ -746,7 +748,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => handleOpenProjectPdf(lead, 'dpr')}
-                      className="min-h-[44px] px-2.5 py-2 text-xs font-semibold text-slate-700 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                      className="min-h-11 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
                       <FileCheck className="w-3.5 h-3.5 shrink-0" />
                       <span>DPR</span>
@@ -754,7 +756,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDownloadProjectChecklist(lead)}
-                      className="min-h-[44px] px-2.5 py-2 text-xs font-semibold text-slate-700 hover:text-indigo-700 bg-slate-100 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                      className="min-h-11 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:text-indigo-700 bg-slate-100 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap"
                     >
                       <FileText className="w-3.5 h-3.5 shrink-0" />
                       <span>Checklist</span>
@@ -762,7 +764,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => handleOpenProjectJourney(lead)}
-                      className="min-h-[44px] px-2.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap col-span-2"
+                      className="min-h-11 px-2.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap col-span-2"
                     >
                       <GitBranch className="w-3.5 h-3.5 shrink-0" />
                       <span>Execution Journey</span>
@@ -770,7 +772,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenAssessment(lead)}
-                      className="min-h-[44px] px-2.5 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap col-span-2"
+                      className="min-h-11 px-2.5 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center whitespace-nowrap col-span-2"
                     >
                       Resume Assessment
                     </button>
@@ -909,7 +911,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   <ListChecks className="w-4 h-4" />
                 </div>
                 {leads.length > 0 ? (
-                  <div className="flex-1 min-w-[220px] max-w-md">
+                  <div className="flex-1 min-w-55 max-w-md">
                     <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">
                       Select Project
                     </label>
@@ -1082,7 +1084,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               <button
                 type="button"
                 onClick={handleStartNewAssessment}
-                className="w-full min-h-[44px] py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+                className="w-full min-h-11 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 <span>{quotaStatus && !quotaStatus.allowed ? 'Upgrade Plan to Start New Appraisal' : 'Launch Comprehensive Appraisal'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1104,7 +1106,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               <button
                 type="button"
                 onClick={handleStartNewAssessment}
-                className="w-full min-h-[44px] py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+                className="w-full min-h-11 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 <span>{quotaStatus && !quotaStatus.allowed ? 'Upgrade Membership Plan' : 'Open Quick Calculator'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1129,7 +1131,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   setSelectedConsultant(null);
                   setNearbyModalOpen(true);
                 }}
-                className="hidden lg:inline-flex min-h-[40px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer items-center gap-2 whitespace-nowrap"
+                className="hidden lg:inline-flex min-h-10 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer items-center gap-2 whitespace-nowrap"
               >
                 <PhoneCall className="w-3.5 h-3.5" />
                 <span>Find a Consultant</span>
@@ -1394,7 +1396,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenMembership('', undefined)}
-                    className="min-h-[40px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                    className="min-h-10 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
                   >
                     Upgrade Plan
                   </button>
@@ -1402,7 +1404,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenMembership('', 'promoter_plus')}
-                    className="min-h-[40px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                    className="min-h-10 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
                   >
                     Upgrade to Promoter Plus
                   </button>
@@ -1410,7 +1412,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenMembership('', undefined)}
-                  className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                  className="min-h-10 px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
                 >
                   View Plans
                 </button>
@@ -1521,15 +1523,44 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                     <div className="flex items-center gap-2">
                       <Receipt className="w-4 h-4 text-blue-600 shrink-0" />
                       <div>
-                        <div className="font-bold text-slate-900">{p.planName}</div>
+                        <div className="font-bold text-slate-900">
+                          {p.planName}
+                          {p.invoiceNumber ? (
+                            <span className="ml-2 font-mono text-[11px] font-semibold text-slate-500">
+                              ({p.invoiceNumber})
+                            </span>
+                          ) : null}
+                        </div>
                         <div className="text-[11px] text-slate-500">
-                          Base ₹{p.baseAmount || p.amount} + GST ₹{p.gstAmount || 0} = ₹{p.amount} INR · {new Date(p.createdAt).toLocaleDateString('en-IN')}
+                          Base ₹{p.baseAmount ?? p.amount} + GST ₹{p.gstAmount ?? 0} = ₹{p.amount} INR ·{' '}
+                          {new Date(p.updatedAt || p.createdAt).toLocaleDateString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            timeZone: 'Asia/Kolkata',
+                          })}{' '}
+                          IST
                         </div>
                       </div>
                     </div>
-                    <span className="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
-                      {p.status}
-                    </span>
+                    <div className="flex items-center gap-2 self-start sm:self-auto">
+                      <span
+                        className={`font-semibold px-2.5 py-0.5 rounded-full border ${
+                          String(p.status || '').toLowerCase() === 'refunded'
+                            ? 'text-rose-700 bg-rose-50 border-rose-200'
+                            : 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                        }`}
+                      >
+                        {p.status}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedInvoice(p)}
+                        className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold rounded-lg transition-colors cursor-pointer"
+                      >
+                        View Invoice
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1577,6 +1608,13 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
       />
 
       <PdfPreviewModal preview={pdfPreview} onClose={() => setPdfPreview(null)} />
+      <InvoiceReceiptModal
+        invoice={selectedInvoice}
+        isOpen={Boolean(selectedInvoice)}
+        onClose={() => setSelectedInvoice(null)}
+        fallbackName={user?.name}
+        fallbackEmail={user?.email}
+      />
     </DashboardLayout>
   );
 };

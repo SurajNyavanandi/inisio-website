@@ -25,11 +25,11 @@ router.get('/config', getGatewayConfig);
 // Authoritative membership status & quota summary
 router.get('/membership-summary', optionalAuth, getMembershipSummary);
 
-// Create checkout order
-router.post('/create-order', paymentLimiter, optionalAuth, validateSchema(createOrderSchema), createCheckoutOrder);
+// Create checkout order (Authenticated)
+router.post('/create-order', paymentLimiter, authenticateUser, validateSchema(createOrderSchema), createCheckoutOrder);
 
-// Verify signature and fulfill payment
-router.post('/verify-signature', paymentLimiter, optionalAuth, validateSchema(verifyPaymentSchema), verifyPaymentSignature);
+// Verify signature and fulfill payment (Authenticated)
+router.post('/verify-signature', paymentLimiter, authenticateUser, validateSchema(verifyPaymentSchema), verifyPaymentSignature);
 
 // Payment history (Authenticated - strictly scoped by user or admin)
 router.get('/history', authenticateUser, getPaymentHistory);

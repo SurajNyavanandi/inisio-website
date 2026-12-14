@@ -259,8 +259,12 @@ export const getOrderStatus = async (req, res, next) => {
         invoiceNumber: payment.invoiceNumber || '',
         planId: payment.planId || '',
         planName: payment.planName || '',
+        baseAmount: payment.baseAmount ?? payment.amount,
+        gstAmount: payment.gstAmount ?? 0,
         amount: payment.amount,
         currency: payment.currency || 'INR',
+        grantedExpiresAt: payment.grantedExpiresAt || null,
+        updatedAt: payment.updatedAt || null,
       },
       'Order status retrieved'
     );

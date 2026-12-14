@@ -38,7 +38,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['user', 'ca', 'ca_admin', 'superadmin', 'dpr', 'prosync', 'admin'],
+      enum: ['user', 'promoter', 'ca', 'ca_admin', 'superadmin', 'dpr', 'dpr_consultant', 'prosync', 'prosync_admin', 'admin'],
       default: 'user',
     },
     status: {

@@ -8,6 +8,7 @@ import {
   checkDuplicate,
   createProfile,
   getProfiles,
+  updateProfile,
   sendClaimInvitation,
   verifyClaim,
   activateProfile,
@@ -20,7 +21,12 @@ import {
   validateSchema,
   adminLoginSchema,
   caProfileCreateSchema,
+  caProfileUpdateSchema,
   activateCaSchema,
+  cardScanSchema,
+  caDuplicateCheckSchema,
+  emailTemplateUpdateSchema,
+  validateIndianPhone,
 } from '../validators/requestValidators.js';
 import { authLimiter } from '../middlewares/rateLimitMiddleware.js';
 
@@ -41,10 +47,11 @@ router.get('/leads', ...requireCaAdmin, getCaAdminLeads);
 router.get('/consultants/nearest', optionalAuth, getNearestConsultants);
 
 // Business Card Registration Endpoints (Steps 1 to 4)
-router.post('/cards/scan', ...requireCaAdmin, restrictSuperAdminViewer, scanCardOcr);
-router.post('/cards/check-duplicate', ...requireCaAdmin, checkDuplicate);
-router.post('/profiles', ...requireCaAdmin, restrictSuperAdminViewer, validateSchema(caProfileCreateSchema), createProfile);
+router.post('/cards/scan', ...requireCaAdmin, restrictSuperAdminViewer, validateSchema(cardScanSchema), scanCardOcr);
+router.post('/cards/check-duplicate', ...requireCaAdmin, validateSchema(caDuplicateCheckSchema), checkDuplicate);
+router.post('/profiles', ...requireCaAdmin, restrictSuperAdminViewer, validateSchema(caProfileCreateSchema), validateIndianPhone('phone'), createProfile);
 router.get('/profiles', ...requireCaAdmin, getProfiles);
+router.put('/profiles/:id', ...requireCaAdmin, restrictSuperAdminViewer, validateSchema(caProfileUpdateSchema), validateIndianPhone('phone'), updateProfile);
 router.post('/profiles/:id/claim-invitation', ...requireCaAdmin, restrictSuperAdminViewer, sendClaimInvitation);
 
 // Reporting (Source Tag Aggregation)
@@ -52,6 +59,6 @@ router.get('/reports', ...requireCaAdmin, getReports);
 
 // Editable Email Templates
 router.get('/templates', ...requireCaAdmin, getEmailTemplates);
-router.put('/templates/:type', ...requireCaAdmin, restrictSuperAdminViewer, updateEmailTemplate);
+router.put('/templates/:type', ...requireCaAdmin, restrictSuperAdminViewer, validateSchema(emailTemplateUpdateSchema), updateEmailTemplate);
 
 export default router;

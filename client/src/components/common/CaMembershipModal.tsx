@@ -21,11 +21,13 @@ import {
   CaMembershipPlanId,
   CaMembershipPlanTier,
   calculateCaPlanPricing,
+  evaluateMembershipTransition,
   setLocalPaidMembership,
   syncPlansFromServerConfig,
 } from '../../utils/membershipStore';
 import { api } from '../../api/apiClient';
 import { loadRazorpayCheckoutScript, isUsableRazorpayKey } from '../../utils/razorpayCheckout';
+import { InvoiceReceiptModal } from './InvoiceReceiptModal';
 import { showToast } from './ui/Toast';
 
 interface CaMembershipModalProps {
@@ -49,6 +51,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
   const [processing, setProcessing] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string>('');
   const [activationReceipt, setActivationReceipt] = useState<any>(null);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [, setPlanSyncTick] = useState(0);
 
   useEffect(() => {
@@ -76,10 +79,24 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
   if (!isOpen) return null;
 
   const currentPlanId = currentUser?.membershipPlanId || 'ca_founding_free';
+  const currentMembershipState = {
+    membershipPlanId: currentPlanId,
+    membershipStatus: currentUser?.membershipStatus || (currentPlanId !== 'ca_founding_free' && currentPlanId !== 'free_plan' ? 'Active' : 'Free Plan'),
+    membershipActivatedAt: currentUser?.membershipActivatedAt || null,
+    membershipExpiresAt: currentUser?.membershipExpiresAt || null,
+  };
 
   const handleSelectPlan = (plan: CaMembershipPlanTier) => {
     if (plan.id === 'ca_founding_free') {
       onClose();
+      return;
+    }
+    const transition = evaluateMembershipTransition({
+      existingUser: currentMembershipState,
+      targetPlan: plan.id,
+    });
+    if (!transition.allowed) {
+      setCheckoutError(transition.reason || 'This plan is not available for your current active membership.');
       return;
     }
     setCheckoutError('');
@@ -103,6 +120,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
     setProcessing(true);
     setCheckoutError('');
 
+    let checkoutModalOpen = false;
     try {
       const order = await api.payments.createOrder({
         amount: pricing.totalPayableInr,
@@ -127,15 +145,34 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
         signature: string,
         paymentMethod = 'Razorpay Checkout'
       ) => {
-        const verified = await api.payments.verifySignature({
-          razorpay_order_id: order.orderId,
-          razorpay_payment_id: paymentId,
-          razorpay_signature: signature,
-          userEmail: currentUser.email,
-          planId: checkoutPlan.id,
-          planName: checkoutPlan.name,
-          paymentMethod,
-        });
+        let verified: any = null;
+        try {
+          verified = await api.payments.verifySignature({
+            razorpay_order_id: order.orderId,
+            razorpay_payment_id: paymentId,
+            razorpay_signature: signature,
+            userEmail: currentUser.email,
+            planId: checkoutPlan.id,
+            planName: checkoutPlan.name,
+            paymentMethod,
+          });
+        } catch (verifyErr: any) {
+          // Network drop / timeout fallback: recover server-side order status activated by webhook
+          let statusResp = await api.payments.getOrderStatus(order.orderId).catch(() => null);
+          if (!statusResp || statusResp.status !== 'captured') {
+            await new Promise((r) => setTimeout(r, 1500));
+            statusResp = await api.payments.getOrderStatus(order.orderId).catch(() => null);
+          }
+          if (statusResp && statusResp.status === 'captured') {
+            verified = {
+              ...statusResp,
+              activatedAt: statusResp.updatedAt || new Date().toISOString(),
+              expiresAt: statusResp.grantedExpiresAt || null,
+            };
+          } else {
+            throw verifyErr;
+          }
+        }
 
         setLocalPaidMembership(currentUser.email, checkoutPlan.name, {
           planId: checkoutPlan.id,
@@ -195,6 +232,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
           setCheckoutError(resp?.error?.description || 'Payment failed in Razorpay Checkout.');
           setProcessing(false);
         });
+        checkoutModalOpen = true;
         rzp.open();
         return;
       }
@@ -211,7 +249,9 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
     } catch (err: any) {
       setCheckoutError(err?.message || 'Unable to process CA membership checkout.');
     } finally {
-      setProcessing(false);
+      if (!checkoutModalOpen) {
+        setProcessing(false);
+      }
     }
   };
 
@@ -269,13 +309,29 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
                 <span className="text-blue-700">₹ {Number(activationReceipt.amount || 0).toFixed(2)}</span>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full min-h-11 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
-            >
-              Return to CA Dashboard
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowInvoiceModal(true)}
+                className="flex-1 min-h-11 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              >
+                View / Download Tax Invoice
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 min-h-11 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              >
+                Return to CA Dashboard
+              </button>
+            </div>
+            <InvoiceReceiptModal
+              invoice={activationReceipt}
+              isOpen={showInvoiceModal}
+              onClose={() => setShowInvoiceModal(false)}
+              fallbackName={currentUser?.name}
+              fallbackEmail={currentUser?.email}
+            />
           </div>
         ) : checkoutPlan && checkoutPricing ? (
           <div className="max-w-xl mx-auto space-y-5">
@@ -367,7 +423,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
             </div>
 
             {checkoutError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+              <div data-testid="ca-checkout-error" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{checkoutError}</span>
               </div>
@@ -375,6 +431,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
 
             <button
               type="button"
+              data-testid="ca-checkout-proceed-btn"
               onClick={handleConfirmPayment}
               disabled={processing || !consentChecked}
               className="w-full min-h-11.5 py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
@@ -444,43 +501,61 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
                 </h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {CA_CITY_PLANS.map((plan) => (
-                  <div
-                    key={plan.id}
-                    className={`rounded-2xl p-5 flex flex-col justify-between border ${
-                      plan.popular ? 'border-blue-600 bg-blue-50/20 shadow-xs' : 'border-slate-200 bg-white'
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500">{plan.durationLabel}</span>
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                          {plan.coverage}
-                        </span>
-                      </div>
-                      <h4 className="font-manrope font-bold text-base text-slate-900">{plan.name}</h4>
-                      <div className="font-manrope text-2xl font-black text-slate-900 tabular-nums">
-                        {plan.priceLabel}{' '}
-                        <span className="text-xs font-medium text-slate-500">incl. GST</span>
-                      </div>
-                      <p className="text-xs text-slate-600">{plan.positioning}</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'}
-                      onClick={() => handleSelectPlan(plan)}
-                      className={`mt-4 w-full min-h-11 py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
-                        currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                          : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'
+                {CA_CITY_PLANS.map((plan) => {
+                  const transition = evaluateMembershipTransition({
+                    existingUser: currentMembershipState,
+                    targetPlan: plan.id,
+                  });
+                  const isBlocked = !transition.allowed;
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`rounded-2xl p-5 flex flex-col justify-between border ${
+                        plan.popular ? 'border-blue-600 bg-blue-50/20 shadow-xs' : 'border-slate-200 bg-white'
                       }`}
                     >
-                      {currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'
-                        ? 'Active Plan'
-                        : plan.buttonText}
-                    </button>
-                  </div>
-                ))}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-500">{plan.durationLabel}</span>
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                            {plan.coverage}
+                          </span>
+                        </div>
+                        <h4 className="font-manrope font-bold text-base text-slate-900">{plan.name}</h4>
+                        <div className="font-manrope text-2xl font-black text-slate-900 tabular-nums">
+                          {plan.priceLabel}{' '}
+                          <span className="text-xs font-medium text-slate-500">incl. GST</span>
+                        </div>
+                        <p className="text-xs text-slate-600">{plan.positioning}</p>
+                      </div>
+                      <div className="mt-4 space-y-1.5">
+                        <button
+                          type="button"
+                          data-testid={`ca-modal-plan-btn-${plan.id}`}
+                          disabled={isBlocked}
+                          title={transition.reason || undefined}
+                          onClick={() => handleSelectPlan(plan)}
+                          className={`w-full min-h-11 py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
+                            isBlocked
+                              ? transition.isCurrent
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-not-allowed'
+                                : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                              : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'
+                          }`}
+                        >
+                          {isBlocked
+                            ? transition.actionLabel || 'Active Plan'
+                            : transition.actionLabel && transition.actionLabel !== 'Select Plan'
+                              ? transition.actionLabel
+                              : plan.buttonText}
+                        </button>
+                        {isBlocked && transition.reason && (
+                          <p className="text-[11px] text-slate-500 leading-snug text-center">{transition.reason}</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -491,50 +566,68 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
                 <span>Priority Lead Plans (Annual · Receive Each Day’s Leads First)</span>
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {CA_PRIORITY_PLANS.map((plan) => (
-                  <div
-                    key={plan.id}
-                    className="rounded-2xl p-5 border-2 border-amber-300/80 bg-amber-50/25 flex flex-col justify-between"
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold uppercase">
-                          {plan.badgeText}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-600">{plan.coverage}</span>
-                      </div>
-                      <h4 className="font-manrope font-bold text-base text-slate-900">{plan.name}</h4>
-                      <div className="font-manrope text-2xl font-black text-slate-900 tabular-nums">
-                        {plan.priceLabel}{' '}
-                        <span className="text-xs font-medium text-slate-500">
-                          {plan.unitLabel ? `${plan.unitLabel} · ` : ''}incl. GST
-                        </span>
-                      </div>
-                      <ul className="space-y-1 text-xs text-slate-700 pt-1">
-                        {plan.features.map((f, idx) => (
-                          <li key={idx} className="flex items-start gap-2">
-                            <Check className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
-                            <span>{f}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'}
-                      onClick={() => handleSelectPlan(plan)}
-                      className={`mt-4 w-full min-h-11 py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
-                        currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
-                          : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
-                      }`}
+                {CA_PRIORITY_PLANS.map((plan) => {
+                  const transition = evaluateMembershipTransition({
+                    existingUser: currentMembershipState,
+                    targetPlan: plan.id,
+                  });
+                  const isBlocked = !transition.allowed;
+                  return (
+                    <div
+                      key={plan.id}
+                      className="rounded-2xl p-5 border-2 border-amber-300/80 bg-amber-50/25 flex flex-col justify-between"
                     >
-                      {currentPlanId === plan.id && currentUser?.membershipStatus !== 'Expired'
-                        ? 'Active Plan'
-                        : plan.buttonText}
-                    </button>
-                  </div>
-                ))}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold uppercase">
+                            {plan.badgeText}
+                          </span>
+                          <span className="text-xs font-semibold text-slate-600">{plan.coverage}</span>
+                        </div>
+                        <h4 className="font-manrope font-bold text-base text-slate-900">{plan.name}</h4>
+                        <div className="font-manrope text-2xl font-black text-slate-900 tabular-nums">
+                          {plan.priceLabel}{' '}
+                          <span className="text-xs font-medium text-slate-500">
+                            {plan.unitLabel ? `${plan.unitLabel} · ` : ''}incl. GST
+                          </span>
+                        </div>
+                        <ul className="space-y-1 text-xs text-slate-700 pt-1">
+                          {plan.features.map((f, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <Check className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                              <span>{f}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="mt-4 space-y-1.5">
+                        <button
+                          type="button"
+                          data-testid={`ca-modal-plan-btn-${plan.id}`}
+                          disabled={isBlocked}
+                          title={transition.reason || undefined}
+                          onClick={() => handleSelectPlan(plan)}
+                          className={`w-full min-h-11 py-2.5 px-4 rounded-xl text-xs font-bold transition-colors ${
+                            isBlocked
+                              ? transition.isCurrent
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-not-allowed'
+                                : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                              : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
+                          }`}
+                        >
+                          {isBlocked
+                            ? transition.actionLabel || 'Active Plan'
+                            : transition.actionLabel && transition.actionLabel !== 'Select Plan'
+                              ? transition.actionLabel
+                              : plan.buttonText}
+                        </button>
+                        {isBlocked && transition.reason && (
+                          <p className="text-[11px] text-slate-500 leading-snug text-center">{transition.reason}</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

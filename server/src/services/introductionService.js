@@ -260,12 +260,31 @@ export const listIntroductionsForUser = async (requester = null, query = {}) => 
     : memoryIntroductions.filter((r) => normalizeEmail(r.userEmail) === cleanEmail);
 };
 
-export const updateIntroductionStatus = async (id, { status, callCenterStatus, whatsappSharedToConsultant }) => {
+export const updateIntroductionStatus = async (
+  id,
+  { status, callCenterStatus, whatsappSharedToConsultant } = {},
+  requester = null
+) => {
   if (status && !VALID_TRACKING_STATUSES.includes(status)) {
     const err = new Error(`Invalid status. Must be one of: ${VALID_TRACKING_STATUSES.join(', ')}`);
     err.statusCode = 400;
     throw err;
   }
+
+  const requesterRole = String(requester?.role || '').toLowerCase();
+  const cleanRequesterEmail = String(requester?.email || '').trim().toLowerCase();
+  const isPrivilegeAdmin = ['admin', 'ca_admin', 'admin1', 'admin2', 'admin3'].includes(requesterRole);
+
+  const assertConsultantOwnership = (record) => {
+    if (!requester || isPrivilegeAdmin) return;
+    const assignedConsultantEmail = String(record?.consultantEmail || '').trim().toLowerCase();
+    const isAllowedProsync = requesterRole === 'prosync' && Boolean(record?.isProsync);
+    if (!cleanRequesterEmail || (assignedConsultantEmail !== cleanRequesterEmail && !isAllowedProsync)) {
+      const err = new Error('Access denied: You are not the assigned consultant for this introduction request.');
+      err.statusCode = 403;
+      throw err;
+    }
+  };
 
   // Condition #4: If unavailable or cancelled, do not count against quota!
   const countedAgainstQuota = status === 'Unavailable / Cancelled' ? false : undefined;
@@ -273,6 +292,7 @@ export const updateIntroductionStatus = async (id, { status, callCenterStatus, w
   if (isDBConnected() && mongoose.Types.ObjectId.isValid(String(id))) {
     const doc = await IntroductionRequest.findById(id);
     if (doc) {
+      assertConsultantOwnership(doc);
       if (status) doc.status = status;
       if (callCenterStatus !== undefined) doc.callCenterStatus = callCenterStatus;
       if (whatsappSharedToConsultant !== undefined) doc.whatsappSharedToConsultant = Boolean(whatsappSharedToConsultant);
@@ -287,6 +307,7 @@ export const updateIntroductionStatus = async (id, { status, callCenterStatus, w
     err.statusCode = 404;
     throw err;
   }
+  assertConsultantOwnership(memoryIntroductions[idx]);
   if (status) memoryIntroductions[idx].status = status;
   if (callCenterStatus !== undefined) memoryIntroductions[idx].callCenterStatus = callCenterStatus;
   if (whatsappSharedToConsultant !== undefined) {

@@ -122,10 +122,12 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
   onLogout,
   onNavigateHome,
 }) => {
+  const isReadOnly = user?.role === 'superadmin';
+
   const [caAdminSession, setCaAdminSession] = useState<{ email: string; token?: string } | null>(() => {
     if (typeof window === 'undefined') return null;
     try {
-      if (user && user.role === 'ca_admin') {
+      if (user && ['ca_admin', 'admin', 'superadmin'].includes(user.role)) {
         return { email: user.email, token: user.token };
       }
       const saved = localStorage.getItem(STORAGE_KEY_CA_ADMIN_SESSION);
@@ -140,7 +142,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
   });
 
   useEffect(() => {
-    if (user && user.role === 'ca_admin') {
+    if (user && ['ca_admin', 'admin', 'superadmin'].includes(user.role)) {
       setCaAdminSession({ email: user.email, token: user.token });
     }
   }, [user]);
@@ -208,6 +210,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
   const [createdProfile, setCreatedProfile] = useState<any>(null);
 
   const [claimDispatchLoading, setClaimDispatchLoading] = useState(false);
+  const [claimDispatchError, setClaimDispatchError] = useState('');
   const [claimDispatchResult, setClaimDispatchResult] = useState<any>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -228,6 +231,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
   const [templateSubject, setTemplateSubject] = useState('');
   const [templateHtml, setTemplateHtml] = useState('');
   const [templateSaving, setTemplateSaving] = useState(false);
+  const [templateError, setTemplateError] = useState('');
   const [templateSavedBanner, setTemplateSavedBanner] = useState(false);
 
   const fetchDashboardData = async () => {
@@ -604,6 +608,10 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
 
   const handleCreatePendingProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isReadOnly) {
+      setProfileSubmitError('Super Admin has View-Only access and cannot create CA profiles.');
+      return;
+    }
     setCardSubmitted(true);
     setProfileSubmitError('');
 
@@ -649,23 +657,35 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
   };
 
   const handleDispatchClaimInvitation = async (profileId: string) => {
+    if (isReadOnly) {
+      setClaimDispatchError('Super Admin has View-Only access and cannot dispatch claim invitations.');
+      return;
+    }
     setClaimDispatchLoading(true);
+    setClaimDispatchError('');
     try {
       const dispatchData = await api.caAdmin.sendClaimInvitation(profileId);
       if (dispatchData) {
         setClaimDispatchResult(dispatchData);
         setRegistrationStep(4);
         fetchDashboardData();
+      } else {
+        setClaimDispatchError('Unable to dispatch claim invitation. Please try again.');
       }
     } catch (err: any) {
-      console.warn('Failed to dispatch claim invitation:', err);
+      setClaimDispatchError(err?.message || 'Failed to dispatch claim invitation.');
     } finally {
       setClaimDispatchLoading(false);
     }
   };
 
   const handleSaveTemplate = async () => {
+    if (isReadOnly) {
+      setTemplateError('Super Admin has View-Only access and cannot modify email templates.');
+      return;
+    }
     setTemplateSaving(true);
+    setTemplateError('');
     try {
       const typeEndpoint = editingTemplateType === 'claimInvitation' ? 'claim-invitation' : 'activation-confirmation';
       await api.caAdmin.updateTemplate(typeEndpoint, { subject: templateSubject, html: templateHtml });
@@ -679,8 +699,8 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
       }));
       setTemplateSavedBanner(true);
       setTimeout(() => setTemplateSavedBanner(false), 3000);
-    } catch (err) {
-      console.warn('Failed to save template updates:', err);
+    } catch (err: any) {
+      setTemplateError(err?.message || 'Failed to save template updates.');
     } finally {
       setTemplateSaving(false);
     }
@@ -836,7 +856,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                     required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Min. 6 characters"
+                    placeholder="Min. 8 chars (Aa1@)"
                     className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -1135,7 +1155,8 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
         portalName="Inisio"
         portalSubtitle="CA Admin Portal"
         portalIcon={ShieldCheck}
-        roleLabel="CA Operations Admin"
+        roleLabel={isReadOnly ? 'Super Admin' : user?.role === 'admin' ? 'Executive Admin' : 'CA Operations Admin'}
+        roleModeLabel={isReadOnly ? 'View-Only' : 'Full Access'}
         userEmail={caAdminSession.email}
         navItems={navItems}
         activeTab={activeTab}
@@ -1898,11 +1919,18 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                     )}
                   </div>
 
+                  {claimDispatchError && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                      <span>{claimDispatchError}</span>
+                    </div>
+                  )}
+
                   <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3">
                     <button
                       type="button"
                       onClick={() => handleDispatchClaimInvitation(createdProfile._id || createdProfile.id)}
-                      disabled={claimDispatchLoading}
+                      disabled={claimDispatchLoading || isReadOnly}
                       className="w-full sm:w-auto min-h-11 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
                     >
                       <Send className="w-3.5 h-3.5" />
@@ -2383,6 +2411,13 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
               </div>
             </div>
 
+            {templateError && (
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{templateError}</span>
+              </div>
+            )}
+
             {templateSavedBanner && (
               <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
                 <Check className="w-4 h-4 text-emerald-600" />
@@ -2462,7 +2497,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveTemplate}
-                  disabled={templateSaving}
+                  disabled={templateSaving || isReadOnly}
                   className="min-h-11 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2 whitespace-nowrap"
                 >
                   <Save className="w-4 h-4" />

@@ -3,6 +3,7 @@ import User from '../models/User.js';
 import Lead from '../models/Lead.js';
 import Project from '../models/Project.js';
 import CaProfile from '../models/CaProfile.js';
+import Payment from '../models/Payment.js';
 import { isDBConnected } from '../config/db.js';
 import config from '../config/env.js';
 import {
@@ -10,8 +11,11 @@ import {
   generateRefreshToken,
   hashRefreshToken,
 } from '../utils/generateToken.js';
+import { captureLoginMetadata } from '../utils/geoIpService.js';
 import { getMemoryLeads } from './leadService.js';
 import { getMemoryProjects } from './projectService.js';
+import { getMemoryPayments } from '../utils/memoryPaymentStore.js';
+import { CA_PLANS_LIST } from '../utils/membershipPlans.js';
 import { memoryCaProfiles } from '../utils/caProfileStore.js';
 import {
   getMemoryUsers,
@@ -49,7 +53,7 @@ const issueCaAdminTokens = async (userObj) => {
   return { token, refreshToken };
 };
 
-export const authenticateCaAdminUser = async ({ email, password }) => {
+export const authenticateCaAdminUser = async ({ email, password, req = null }) => {
   const cleanEmail = (email || '').trim().toLowerCase();
 
   if (!cleanEmail || !isValidGmail(cleanEmail)) {
@@ -65,12 +69,19 @@ export const authenticateCaAdminUser = async ({ email, password }) => {
   const setupMessage =
     'No password has been set for this CA Admin account yet. Click "Forgot / Set Password?" to receive a 6-digit code via email and create your password.';
   const isTestPassword = isAdminTestPasswordMatch(password);
+  const SUSPENDED_STATUSES = new Set(['suspended', 'inactive', 'blocked']);
 
   if (isDBConnected()) {
     let existingUser = await User.findOne({ email: cleanEmail }).select('+password +refreshTokens');
     if (existingUser && existingUser.role !== 'ca_admin') {
       throw Object.assign(
         new Error('Access Denied: This email is registered as another portal account and cannot access CA Admin.'),
+        { statusCode: 403 }
+      );
+    }
+    if (existingUser && SUSPENDED_STATUSES.has(String(existingUser.status || '').toLowerCase())) {
+      throw Object.assign(
+        new Error('Access Denied: This CA Admin account has been suspended or blocked.'),
         { statusCode: 403 }
       );
     }
@@ -107,6 +118,9 @@ export const authenticateCaAdminUser = async ({ email, password }) => {
       }
     }
 
+    const loginMeta = await captureLoginMetadata(req).catch(() => ({ timestamp: new Date() }));
+    existingUser.lastLogin = loginMeta;
+    existingUser.loginCount = Number(existingUser.loginCount || 0) + 1;
     const { token, refreshToken } = await issueCaAdminTokens(existingUser);
     return {
       user: {
@@ -128,6 +142,12 @@ export const authenticateCaAdminUser = async ({ email, password }) => {
   if (memUser && memUser.role !== 'ca_admin') {
     throw Object.assign(
       new Error('Access Denied: This email is registered as another portal account and cannot access CA Admin.'),
+      { statusCode: 403 }
+    );
+  }
+  if (memUser && SUSPENDED_STATUSES.has(String(memUser.status || '').toLowerCase())) {
+    throw Object.assign(
+      new Error('Access Denied: This CA Admin account has been suspended or blocked.'),
       { statusCode: 403 }
     );
   }
@@ -165,6 +185,9 @@ export const authenticateCaAdminUser = async ({ email, password }) => {
     }
   }
 
+  const memLoginMeta = await captureLoginMetadata(req).catch(() => ({ timestamp: new Date() }));
+  memUser.lastLogin = memLoginMeta;
+  memUser.loginCount = Number(memUser.loginCount || 0) + 1;
   const { token, refreshToken } = await issueCaAdminTokens(memUser);
   return {
     user: {
@@ -181,43 +204,46 @@ export const authenticateCaAdminUser = async ({ email, password }) => {
 export const computeCaAdminMetrics = async () => {
   let allLeads = [];
   let allUsers = [];
+  let capturedPayments = [];
 
   if (isDBConnected()) {
     try {
-      [allLeads, allUsers] = await Promise.all([Lead.find({}).lean(), User.find({}).lean()]);
+      [allLeads, allUsers, capturedPayments] = await Promise.all([
+        Lead.find({}).lean(),
+        User.find({}).lean(),
+        Payment.find({ status: 'captured' }).lean(),
+      ]);
     } catch (e) {
       console.warn('[caAdminService] DB error fetching metrics data:', e.message);
     }
   } else {
     allLeads = [...getMemoryLeads()];
+    capturedPayments = getMemoryPayments().filter((p) => p.status === 'captured');
   }
 
-  if (allUsers.length === 0) {
+  if (allUsers.length === 0 && !isDBConnected()) {
     allUsers = getMemoryUsers();
   }
 
   const caUsers = allUsers.filter((u) => u.role === 'ca');
   const consultantUsers = allUsers.filter((u) => ['dpr', 'dpr_consultant'].includes(u.role));
-  if (consultantUsers.length === 0) {
-    consultantUsers.push(
-      {
-        _id: 'user_consultant_01',
-        name: 'Er. Sandeep Mukherjee',
-        email: 'consultant.dpr@inisio.com',
-        role: 'dpr_consultant',
-        company: 'Inisio Technical Advisory Group',
-        lastLogin: { city: 'Mumbai', state: 'Maharashtra' },
-      },
-      {
-        _id: 'user_consultant_02',
-        name: 'Dr. K. Ramanathan, M.Tech',
-        email: 'dpr.south@inisio.com',
-        role: 'dpr_consultant',
-        company: 'Southern Industrial Infrastructure Consultants',
-        lastLogin: { city: 'Chennai', state: 'Tamil Nadu' },
-      }
-    );
-  }
+
+  const paidCaPlanIds = new Set(CA_PLANS_LIST.map((p) => p.id).filter((id) => id !== 'ca_founding_free'));
+  const caPayments = capturedPayments.filter(
+    (p) => paidCaPlanIds.has(p.planId) || p?.notes?.audience === 'ca'
+  );
+  const caPaymentStats = caPayments.reduce(
+    (acc, p) => {
+      acc.capturedCount += 1;
+      acc.totalRevenueInr = Number((acc.totalRevenueInr + (Number(p.amount) || 0)).toFixed(2));
+      acc.totalBaseInr = Number((acc.totalBaseInr + (Number(p.baseAmount) || 0)).toFixed(2));
+      acc.totalGstInr = Number((acc.totalGstInr + (Number(p.gstAmount) || 0)).toFixed(2));
+      const key = p.planId || 'other';
+      acc.planBreakdown[key] = (acc.planBreakdown[key] || 0) + 1;
+      return acc;
+    },
+    { capturedCount: 0, totalRevenueInr: 0, totalBaseInr: 0, totalGstInr: 0, planBreakdown: {} }
+  );
 
   const buildActorMetrics = (actorEmail, actorName, roleType) => {
     const cleanEmail = (actorEmail || '').toLowerCase().trim();
@@ -264,12 +290,19 @@ export const computeCaAdminMetrics = async () => {
     };
   };
 
+  const totalAssessedCount = allLeads.filter((l) => l.assessmentCompleted === true).length;
+  const totalLeadsCount = allLeads.length;
+  const underwritingAssessedPct = totalLeadsCount > 0 ? Math.round((totalAssessedCount / totalLeadsCount) * 100) : 0;
+
   return {
     caMetrics: caUsers.map((u) => buildActorMetrics(u.email, u.name, 'ca')),
     consultantMetrics: consultantUsers.map((u) => buildActorMetrics(u.email, u.name, 'consultant')),
-    totalLeadsCount: allLeads.length,
+    totalLeadsCount,
+    totalAssessedCount,
+    underwritingAssessedPct,
     totalCaCount: caUsers.length,
     totalConsultantCount: consultantUsers.length,
+    caPaymentStats,
   };
 };
 
@@ -337,6 +370,7 @@ export const findNearestOnboardedConsultants = async ({
   state = '',
   sector = '',
   includeProsync = 'true',
+  isAuthenticated = false,
 }) => {
   const queryLoc = [projectLocation, city, state].filter(Boolean).join(' ').toLowerCase();
   const queryService = String(service || '').trim().toLowerCase();
@@ -479,17 +513,27 @@ export const findNearestOnboardedConsultants = async ({
     evaluatedPool[0].isClosest = true;
   }
 
+  const sanitizeConsultantForCaller = (c) => {
+    if (!c) return c;
+    if (isAuthenticated) return c;
+    const { email: _e, phone: _p, ...publicSafe } = c;
+    return { ...publicSafe, contactHidden: true };
+  };
+
   const areaCount = queryLoc ? evaluatedPool.filter((c) => c.areaMatch).length : evaluatedPool.length;
+  const exposedConsultants = evaluatedPool.map(sanitizeConsultantForCaller);
+  const exposedFeatured = includeProsync !== 'false' ? sanitizeConsultantForCaller(featuredPartner) : null;
+
   return {
     projectLocation,
     serviceCategories: SERVICE_CATEGORIES,
-    featuredPartner: includeProsync !== 'false' ? featuredPartner : null,
+    featuredPartner: exposedFeatured,
     areaAvailableCount: areaCount,
-    totalAvailableCount: evaluatedPool.length,
-    consultants: evaluatedPool,
+    totalAvailableCount: exposedConsultants.length,
+    consultants: exposedConsultants,
     message:
-      evaluatedPool.length > 0
-        ? `Found ${evaluatedPool.length} onboarded professional(s) available.`
+      exposedConsultants.length > 0
+        ? `Found ${exposedConsultants.length} onboarded professional(s) available.`
         : 'No independent professionals currently match those exact filters. You may adjust filters or request an introduction to Prosync Consulting (Featured Advisory Partner).',
   };
 };

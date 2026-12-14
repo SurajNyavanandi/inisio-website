@@ -18,12 +18,18 @@ const LEGACY_STORAGE_ROOT = path.resolve(
 
 const matchesAssignment = (assignment, user, team) => {
   const assigned = String(assignment || '').trim().toLowerCase();
-  const identities = [user?.email, user?.name].map((value) => String(value || '').trim().toLowerCase());
+  if (!assigned) return false;
+  if (team === 'ca') {
+    const email = String(user?.email || '').trim().toLowerCase();
+    return Boolean(email && (assigned === email || assigned === `ca:${email}`));
+  }
+  const identities = [user?.email, user?.name]
+    .map((value) => String(value || '').trim().toLowerCase())
+    .filter(Boolean);
   return (
     identities.includes(assigned) ||
     assigned === team ||
-    assigned.startsWith(`${team}:`) ||
-    (team === 'ca' && assigned.startsWith('ca '))
+    assigned.startsWith(`${team}:`)
   );
 };
 

@@ -2,13 +2,23 @@ import crypto from 'crypto';
 import CaProfile from '../models/CaProfile.js';
 import User from '../models/User.js';
 import { isDBConnected } from '../config/db.js';
-import { renderClaimInvitationEmail } from '../templates/claimInvitationEmail.js';
-import { renderActivationConfirmationEmail } from '../templates/activationConfirmationEmail.js';
+import { renderClaimInvitationEmail, getClaimInvitationTemplate } from '../templates/claimInvitationEmail.js';
+import { renderActivationConfirmationEmail, getActivationConfirmationTemplate } from '../templates/activationConfirmationEmail.js';
 import { sendEmail } from './emailService.js';
-import { memoryUsers, addMemoryUser, findMemoryUserByEmail } from './memoryUserStore.js';
+import { recordAuditLog } from './auditLogService.js';
+import { generateToken, generateRefreshToken, hashRefreshToken } from './generateToken.js';
+import {
+  memoryUsers,
+  addMemoryUser,
+  findMemoryUserByEmail,
+  isAuthorizedAdminEmail,
+  isAuthorizedCaAdminGmail,
+  isCaAdminEmail,
+} from './memoryUserStore.js';
 import bcrypt from 'bcryptjs';
 import Tesseract from 'tesseract.js';
 import config from '../config/env.js';
+import { escapeRegex } from '../validators/requestValidators.js';
 
 // In-memory CA Profile Store (starts empty, populated strictly via Card Registration workflow)
 export let memoryCaProfiles = [];
@@ -135,8 +145,12 @@ export const checkDuplicateCa = async ({ email, phone, membershipNumber, exclude
     try {
       const orConditions = [];
       if (cleanEmail) orConditions.push({ email: cleanEmail });
-      if (cleanPhone.length >= 8) orConditions.push({ phone: { $regex: cleanPhone.slice(-10), $options: 'i' } });
-      if (cleanReg) orConditions.push({ membershipNumber: { $regex: `^${cleanReg}$`, $options: 'i' } });
+      if (cleanPhone.length >= 8) {
+        orConditions.push({ phone: { $regex: escapeRegex(cleanPhone.slice(-10)), $options: 'i' } });
+      }
+      if (cleanReg) {
+        orConditions.push({ membershipNumber: { $regex: `^${escapeRegex(cleanReg)}$`, $options: 'i' } });
+      }
 
       if (orConditions.length > 0) {
         const query = { $or: orConditions };
@@ -211,10 +225,21 @@ export const checkDuplicateCa = async ({ email, phone, membershipNumber, exclude
 export const createPendingCaProfile = async (profileData) => {
   const cleanEmail = (profileData.email || '').toLowerCase().trim();
   const cleanPhone = (profileData.phone || '').trim();
+  const cleanMembershipNumber = (profileData.membershipNumber || '').trim().toUpperCase();
   const sourceTag = (profileData.sourceTag || 'WOFA-2026').trim().toUpperCase();
 
+  if (!cleanEmail || !cleanPhone) {
+    const error = new Error('CA email and phone number are required.');
+    error.statusCode = 400;
+    throw error;
+  }
+
   // Duplicate verification
-  const dupCheck = await checkDuplicateCa({ email: cleanEmail, phone: cleanPhone });
+  const dupCheck = await checkDuplicateCa({
+    email: cleanEmail,
+    phone: cleanPhone,
+    membershipNumber: cleanMembershipNumber,
+  });
   if (dupCheck.duplicate) {
     const error = new Error(`A profile with this ${dupCheck.field} is already registered in the system.`);
     error.statusCode = 409;
@@ -230,7 +255,7 @@ export const createPendingCaProfile = async (profileData) => {
     email: cleanEmail,
     phone: cleanPhone,
     firmName: profileData.firmName || 'Independent CA Practice',
-    membershipNumber: profileData.membershipNumber || '',
+    membershipNumber: cleanMembershipNumber,
     city: profileData.city || '',
     state: profileData.state || '',
     cardImageUrl: profileData.cardImageUrl || '',
@@ -248,8 +273,28 @@ export const createPendingCaProfile = async (profileData) => {
       const created = await CaProfile.create(newRecord);
       return created;
     } catch (e) {
-      console.warn('MongoDB error creating CaProfile:', e.message);
+      if (e?.name === 'ValidationError') {
+        const msg = Object.values(e.errors || {})
+          .map((err) => err.message)
+          .filter(Boolean)
+          .join(', ');
+        const err = new Error(msg || 'Invalid CA profile input');
+        err.statusCode = 400;
+        throw err;
+      }
+      if (e?.code === 11000) {
+        const err = new Error('A CA profile with these details already exists.');
+        err.statusCode = 409;
+        throw err;
+      }
+      throw e;
     }
+  }
+
+  if (!config.ALLOW_MEMORY_FALLBACK) {
+    const error = new Error('Database unavailable while creating CA profile.');
+    error.statusCode = 503;
+    throw error;
   }
 
   const memoryRecord = {
@@ -261,60 +306,201 @@ export const createPendingCaProfile = async (profileData) => {
 };
 
 /**
- * Fetch Profiles with source tag and status filtering
+ * Fetch Profiles with source tag, status, search filtering, and pagination
  */
-export const getCaProfiles = async ({ sourceTag, status, search }) => {
+export const getCaProfiles = async ({ sourceTag, status, search, page = 1, limit = 50 } = {}) => {
+  const parsedPage = parseInt(page, 10);
+  const parsedLimit = parseInt(limit, 10);
+  const safePage = Math.max(1, Number.isFinite(parsedPage) ? parsedPage : 1);
+  const safeLimit = Math.min(200, Math.max(1, Number.isFinite(parsedLimit) ? parsedLimit : 50));
+  const skip = (safePage - 1) * safeLimit;
+
   if (isDBConnected()) {
     try {
       const filter = {};
       if (sourceTag && sourceTag !== 'ALL') {
-        filter.sourceTag = new RegExp(`^${sourceTag.trim()}$`, 'i');
+        const cleanTag = escapeRegex(String(sourceTag).trim().slice(0, 80));
+        filter.sourceTag = new RegExp(`^${cleanTag}$`, 'i');
       }
       if (status && status !== 'ALL') {
-        filter.status = status.trim().toLowerCase();
+        filter.status = String(status).trim().toLowerCase();
       }
       if (search) {
-        const s = search.trim();
+        const s = escapeRegex(String(search).trim().slice(0, 120));
         filter.$or = [
           { name: { $regex: s, $options: 'i' } },
           { email: { $regex: s, $options: 'i' } },
           { firmName: { $regex: s, $options: 'i' } },
+          { membershipNumber: { $regex: s, $options: 'i' } },
           { city: { $regex: s, $options: 'i' } },
           { sourceTag: { $regex: s, $options: 'i' } },
         ];
       }
-      return await CaProfile.find(filter).sort({ createdAt: -1 });
+      const [profiles, total] = await Promise.all([
+        CaProfile.find(filter).sort({ createdAt: -1 }).skip(skip).limit(safeLimit),
+        CaProfile.countDocuments(filter),
+      ]);
+      return {
+        profiles,
+        items: profiles,
+        total,
+        page: safePage,
+        limit: safeLimit,
+        totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+      };
     } catch (e) {
       console.warn('MongoDB error in getCaProfiles:', e.message);
     }
   }
 
   // Fallback to memory
-  return memoryCaProfiles.filter((p) => {
-    if (sourceTag && sourceTag !== 'ALL' && (p.sourceTag || '').toUpperCase() !== sourceTag.toUpperCase()) {
+  const filtered = memoryCaProfiles.filter((p) => {
+    if (sourceTag && sourceTag !== 'ALL' && (p.sourceTag || '').toUpperCase() !== String(sourceTag).toUpperCase()) {
       return false;
     }
-    if (status && status !== 'ALL' && (p.status || '').toLowerCase() !== status.toLowerCase()) {
+    if (status && status !== 'ALL' && (p.status || '').toLowerCase() !== String(status).toLowerCase()) {
       return false;
     }
     if (search) {
-      const s = search.toLowerCase();
+      const s = String(search).toLowerCase();
       const match =
         (p.name || '').toLowerCase().includes(s) ||
         (p.email || '').toLowerCase().includes(s) ||
         (p.firmName || '').toLowerCase().includes(s) ||
+        (p.membershipNumber || '').toLowerCase().includes(s) ||
         (p.city || '').toLowerCase().includes(s) ||
         (p.sourceTag || '').toLowerCase().includes(s);
       if (!match) return false;
     }
     return true;
   });
+  const paged = filtered.slice(skip, skip + safeLimit);
+  return {
+    profiles: paged,
+    items: paged,
+    total: filtered.length,
+    page: safePage,
+    limit: safeLimit,
+    totalPages: Math.max(1, Math.ceil(filtered.length / safeLimit)),
+  };
+};
+
+/**
+ * Update CA Profile (metadata or reject/revoke transition) with AuditLog recording
+ */
+export const updateCaProfileById = async (profileId, updates = {}, actor = null) => {
+  let profile = null;
+  if (isDBConnected()) {
+    try {
+      profile = await CaProfile.findById(profileId);
+    } catch {
+      profile = null;
+    }
+  } else {
+    profile = memoryCaProfiles.find((p) => String(p._id) === String(profileId)) || null;
+  }
+
+  if (!profile) {
+    const error = new Error('CA Profile not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const nextPhone = updates.phone !== undefined ? String(updates.phone || '').trim() : profile.phone;
+  const nextReg =
+    updates.membershipNumber !== undefined
+      ? String(updates.membershipNumber || '').trim().toUpperCase()
+      : profile.membershipNumber;
+
+  if (updates.phone !== undefined || updates.membershipNumber !== undefined) {
+    const dupCheck = await checkDuplicateCa({
+      phone: nextPhone,
+      membershipNumber: nextReg,
+      excludeId: profile._id,
+    });
+    if (dupCheck.duplicate) {
+      const error = new Error(`Another profile with this ${dupCheck.field} already exists.`);
+      error.statusCode = 409;
+      throw error;
+    }
+  }
+
+  const snapshot = (p) => ({
+    name: p.name || '',
+    phone: p.phone || '',
+    firmName: p.firmName || '',
+    membershipNumber: p.membershipNumber || '',
+    city: p.city || '',
+    state: p.state || '',
+    sourceTag: p.sourceTag || '',
+    notes: p.notes || '',
+    status: p.status || 'pending',
+  });
+
+  const before = snapshot(profile);
+
+  if (updates.name !== undefined) profile.name = String(updates.name).trim();
+  if (updates.phone !== undefined) profile.phone = nextPhone;
+  if (updates.firmName !== undefined) profile.firmName = String(updates.firmName).trim();
+  if (updates.membershipNumber !== undefined) profile.membershipNumber = nextReg;
+  if (updates.city !== undefined) profile.city = String(updates.city).trim();
+  if (updates.state !== undefined) profile.state = String(updates.state).trim();
+  if (updates.sourceTag !== undefined) profile.sourceTag = String(updates.sourceTag).trim().toUpperCase();
+  if (updates.notes !== undefined) profile.notes = String(updates.notes).trim();
+
+  if (updates.status !== undefined) {
+    const nextStatus = String(updates.status).trim().toLowerCase();
+    profile.status = nextStatus;
+    if (nextStatus === 'rejected' || nextStatus === 'revoked') {
+      profile.claimToken = null;
+      profile.claimExpiresAt = null;
+      // If linked user exists and is a CA, suspend them and revoke tokens on revoke/reject
+      const cleanEmail = String(profile.email || '').toLowerCase().trim();
+      if (isDBConnected()) {
+        const linkedUser = await User.findOne({
+          $or: [...(profile.userId ? [{ _id: profile.userId }] : []), ...(cleanEmail ? [{ email: cleanEmail }] : [])],
+          role: 'ca',
+        });
+        if (linkedUser) {
+          linkedUser.status = 'Suspended';
+          linkedUser.tokenVersion = Number(linkedUser.tokenVersion || 0) + 1;
+          linkedUser.refreshTokens = [];
+          await linkedUser.save().catch(() => {});
+        }
+      } else if (cleanEmail) {
+        const memLinked = findMemoryUserByEmail(cleanEmail);
+        if (memLinked && memLinked.role === 'ca') {
+          memLinked.status = 'Suspended';
+          memLinked.tokenVersion = Number(memLinked.tokenVersion || 0) + 1;
+          memLinked.refreshTokens = [];
+        }
+      }
+    }
+  }
+
+  if (typeof profile.save === 'function') {
+    await profile.save();
+  }
+
+  const after = snapshot(profile);
+  const statusChanged = before.status !== after.status;
+  await recordAuditLog({
+    action: statusChanged ? 'CA_PROFILE_STATUS_CHANGED' : 'CA_PROFILE_UPDATED',
+    targetType: 'CaProfile',
+    targetId: profile._id,
+    targetEmail: profile.email,
+    actor,
+    before,
+    after,
+  });
+
+  return profile;
 };
 
 /**
  * Step 4: Send Claim Invitation
  */
-export const dispatchClaimInvitation = async (profileId, clientOrigin = '') => {
+export const dispatchClaimInvitation = async (profileId, clientOrigin = '', { sendEmailFn = null } = {}) => {
   let profile = null;
 
   if (isDBConnected()) {
@@ -335,39 +521,64 @@ export const dispatchClaimInvitation = async (profileId, clientOrigin = '') => {
     throw error;
   }
 
+  if (String(profile.status || '').toLowerCase() === 'activated') {
+    const error = new Error('This CA profile is already activated and cannot receive another claim invitation.');
+    error.statusCode = 409;
+    throw error;
+  }
+
   // Generate a fresh unique token valid for 7 days
   const token = `clm_${crypto.randomBytes(16).toString('hex')}`;
   const expiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
+  const baseUrl = (clientOrigin || process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const claimUrl = `${baseUrl}/?action=activate-ca&token=${token}`;
+
+  const tpl = await getClaimInvitationTemplate();
+  const emailPayload = renderClaimInvitationEmail(
+    {
+      name: profile.name,
+      firmName: profile.firmName,
+      email: profile.email,
+      claimUrl,
+      expiryDays: 7,
+      sourceTag: profile.sourceTag,
+    },
+    tpl
+  );
+
+  const mailer = typeof sendEmailFn === 'function' ? sendEmailFn : sendEmail;
+  let mailResult;
+  try {
+    mailResult = await mailer(
+      {
+        to: profile.email,
+        subject: emailPayload.subject,
+        text: emailPayload.text,
+        html: emailPayload.html,
+      },
+      { type: 'ca_claim_invitation' }
+    );
+  } catch (mailErr) {
+    const error = new Error(mailErr?.message || 'Failed to dispatch claim invitation email.');
+    error.statusCode = 502;
+    throw error;
+  }
+
+  if (!mailResult || mailResult.success === false) {
+    const error = new Error(mailResult?.error || 'Failed to dispatch claim invitation email.');
+    error.statusCode = 502;
+    throw error;
+  }
+
+  // Mark invited and save token ONLY after email delivery succeeds
   profile.claimToken = token;
   profile.claimExpiresAt = expiry;
-  profile.status = profile.status === 'activated' ? 'activated' : 'invited';
+  profile.status = 'invited';
 
   if (profile.save) {
     await profile.save();
   }
-
-  const baseUrl = (clientOrigin || process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
-  const claimUrl = `${baseUrl}/?action=activate-ca&token=${token}`;
-
-  const emailPayload = renderClaimInvitationEmail({
-    name: profile.name,
-    firmName: profile.firmName,
-    email: profile.email,
-    claimUrl,
-    expiryDays: 7,
-    sourceTag: profile.sourceTag,
-  });
-
-  sendEmail(
-    {
-      to: profile.email,
-      subject: emailPayload.subject,
-      text: emailPayload.text,
-      html: emailPayload.html,
-    },
-    { type: 'ca_claim_invitation' }
-  ).catch((e) => console.warn('[Claim Email] Dispatch log notice:', e.message));
 
   return {
     success: true,
@@ -407,6 +618,12 @@ export const verifyClaimToken = async (token) => {
     throw error;
   }
 
+  if (profile.status === 'activated') {
+    const error = new Error('This CA profile has already been activated. Please sign in to the CA Desk.');
+    error.statusCode = 410;
+    throw error;
+  }
+
   if (profile.claimExpiresAt && new Date() > new Date(profile.claimExpiresAt)) {
     const error = new Error('This claim invitation has expired. Please contact the administrator for a fresh invitation.');
     error.statusCode = 410;
@@ -439,8 +656,8 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
     error.statusCode = 400;
     throw error;
   }
-  if (!password || password.length < 6) {
-    const error = new Error('Password must be at least 6 characters');
+  if (!password || password.length < 8) {
+    const error = new Error('Password must be at least 8 characters');
     error.statusCode = 400;
     throw error;
   }
@@ -463,7 +680,72 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
     throw error;
   }
 
-  // Update profile details
+  const cleanEmail = profile.email.toLowerCase().trim();
+  const PROTECTED_ADMIN_ROLES = new Set(['admin', 'superadmin', 'ca_admin', 'admin1', 'admin2', 'admin3']);
+  const SUSPENDED_STATUSES = new Set(['suspended', 'inactive', 'blocked']);
+
+  if (
+    isAuthorizedAdminEmail(cleanEmail) ||
+    isAuthorizedCaAdminGmail(cleanEmail) ||
+    isCaAdminEmail(cleanEmail)
+  ) {
+    const error = new Error('Administrative accounts cannot be activated or overwritten via a CA claim link.');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const assertActivationAccountAllowed = (existingAccount) => {
+    if (!existingAccount) return;
+    const existingRole = String(existingAccount.role || '').toLowerCase();
+    const existingStatus = String(existingAccount.status || '').toLowerCase();
+    if (PROTECTED_ADMIN_ROLES.has(existingRole)) {
+      const error = new Error('Administrative accounts cannot be overwritten via a CA claim link.');
+      error.statusCode = 403;
+      throw error;
+    }
+    if (existingRole !== 'ca' && SUSPENDED_STATUSES.has(existingStatus)) {
+      const error = new Error('Suspended non-CA accounts cannot be activated or overwritten via a CA claim link.');
+      error.statusCode = 403;
+      throw error;
+    }
+  };
+
+  let createdUser = null;
+  let memUser = findMemoryUserByEmail(cleanEmail);
+  assertActivationAccountAllowed(memUser);
+
+  if (isDBConnected()) {
+    let dbUser = await User.findOne({ email: cleanEmail });
+    assertActivationAccountAllowed(dbUser);
+
+    if (!dbUser) {
+      dbUser = await User.create({
+        name: name || profile.name,
+        email: cleanEmail,
+        password: password, // Mongoose hashes via pre-save hook
+        role: 'ca',
+        company: firmName || profile.firmName,
+        phone: phone || profile.phone,
+        isVerified: true,
+        status: 'Active',
+        tokenVersion: 0,
+        refreshTokens: [],
+      });
+    } else {
+      dbUser.role = 'ca';
+      dbUser.isVerified = true;
+      dbUser.password = password;
+      dbUser.tokenVersion = Number(dbUser.tokenVersion || 0) + 1;
+      dbUser.refreshTokens = [];
+      if (name || profile.name) dbUser.name = name || profile.name;
+      if (firmName || profile.firmName) dbUser.company = firmName || profile.firmName;
+      await dbUser.save();
+    }
+    profile.userId = dbUser._id;
+    createdUser = dbUser;
+  }
+
+  // Update profile details & mark claim single-use only after account checks/creation succeed
   if (name) profile.name = name;
   if (phone) profile.phone = phone;
   if (firmName) profile.firmName = firmName;
@@ -472,42 +754,13 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
   profile.status = 'activated';
   profile.activatedAt = new Date();
   profile.claimedAt = profile.claimedAt || new Date();
-
-  // Create or activate User in database / memory
-  const cleanEmail = profile.email.toLowerCase().trim();
-  let createdUser = null;
-
-  if (isDBConnected()) {
-    try {
-      let dbUser = await User.findOne({ email: cleanEmail });
-      if (!dbUser) {
-        dbUser = await User.create({
-          name: profile.name,
-          email: cleanEmail,
-          password: password, // Mongoose hashes via pre-save hook
-          role: 'ca',
-          company: profile.firmName,
-          phone: profile.phone,
-          isVerified: true,
-        });
-      } else {
-        dbUser.role = 'ca';
-        dbUser.isVerified = true;
-        dbUser.password = password;
-        if (profile.name) dbUser.name = profile.name;
-        if (profile.firmName) dbUser.company = profile.firmName;
-        await dbUser.save();
-      }
-      profile.userId = dbUser._id;
-      await profile.save();
-      createdUser = dbUser;
-    } catch (e) {
-      console.warn('DB error activating User in activateCaProfile:', e.message);
-    }
+  profile.claimToken = null;
+  profile.claimExpiresAt = null;
+  if (typeof profile.save === 'function') {
+    await profile.save();
   }
 
   // Also maintain in memory store
-  let memUser = findMemoryUserByEmail(cleanEmail);
   const hashedPassword = await bcrypt.hash(password, config.BCRYPT_ROUNDS || 12);
   if (!memUser) {
     memUser = {
@@ -519,6 +772,8 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
       company: profile.firmName,
       phone: profile.phone,
       isVerified: true,
+      tokenVersion: 0,
+      refreshTokens: [],
       createdAt: new Date(),
     };
     addMemoryUser(memUser);
@@ -526,17 +781,55 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
     memUser.role = 'ca';
     memUser.isVerified = true;
     memUser.password = hashedPassword;
+    memUser.tokenVersion = Number(memUser.tokenVersion || 0) + 1;
+    memUser.refreshTokens = [];
     if (profile.name) memUser.name = profile.name;
   }
 
-  // Dispatch activation confirmation email via Resend
-  const confirmation = renderActivationConfirmationEmail({
+  // Issue active session pair directly so the client does not need a second /auth/login call
+  const sessionSubject = createdUser || memUser;
+  const sessionTokenVersion = Number(sessionSubject?.tokenVersion || 0);
+  const sessionToken = generateToken({
+    id: sessionSubject._id,
+    email: cleanEmail,
+    role: 'ca',
     name: profile.name,
-    firmName: profile.firmName,
-    email: profile.email,
-    loginUrl: `${(process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '')}/#ca-login`,
-    sourceTag: profile.sourceTag,
+    company: profile.firmName,
+    phone: profile.phone,
+    tokenVersion: sessionTokenVersion,
+    isVerified: true,
   });
+  const sessionRefreshToken = generateRefreshToken({
+    id: sessionSubject._id,
+    email: cleanEmail,
+    tokenVersion: sessionTokenVersion,
+  });
+  const nowTs = new Date();
+  const refreshExpires = new Date(nowTs.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const existingRefresh = Array.isArray(sessionSubject.refreshTokens) ? sessionSubject.refreshTokens : [];
+  const nextRefresh = existingRefresh.filter((e) => e?.expiresAt && new Date(e.expiresAt) > nowTs).slice(-4);
+  nextRefresh.push({ tokenHash: hashRefreshToken(sessionRefreshToken), expiresAt: refreshExpires, createdAt: nowTs });
+  sessionSubject.refreshTokens = nextRefresh;
+  if (typeof sessionSubject.save === 'function') {
+    await sessionSubject.save().catch(() => {});
+  }
+  if (memUser && memUser !== sessionSubject) {
+    memUser.refreshTokens = nextRefresh;
+  }
+
+  // Dispatch activation confirmation email via Resend
+  const actTpl = await getActivationConfirmationTemplate();
+  const baseAppUrl = (process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const confirmation = renderActivationConfirmationEmail(
+    {
+      name: profile.name,
+      firmName: profile.firmName,
+      email: profile.email,
+      loginUrl: `${baseAppUrl}/ca-dashboard`,
+      sourceTag: profile.sourceTag,
+    },
+    actTpl
+  );
 
   sendEmail(
     {
@@ -551,6 +844,18 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
   return {
     success: true,
     message: 'Profile activated successfully! Your CA Audit Desk is now fully enabled.',
+    token: sessionToken,
+    refreshToken: sessionRefreshToken,
+    user: {
+      _id: sessionSubject._id,
+      email: cleanEmail,
+      role: 'ca',
+      name: profile.name,
+      company: profile.firmName,
+      phone: profile.phone,
+      isVerified: true,
+      token: sessionToken,
+    },
     profile: {
       id: profile._id,
       name: profile.name,
@@ -635,6 +940,7 @@ export default {
   checkDuplicateCa,
   createPendingCaProfile,
   getCaProfiles,
+  updateCaProfileById,
   dispatchClaimInvitation,
   verifyClaimToken,
   activateCaProfile,

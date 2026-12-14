@@ -17,8 +17,12 @@ import {
   ExternalLink,
   Crown,
   Check,
+  Receipt,
+  UserCog,
+  ClipboardCheck,
 } from 'lucide-react';
 import { fetchLeadsFromDatabase, getStoredLeads, LeadRecord } from '../utils/leadStore';
+import { isOwnCaLead, isInisioPlatformLead } from '../utils/caLeadRules';
 import {
   CA_FOUNDING_OFFER,
   CA_CITY_PLANS,
@@ -27,9 +31,14 @@ import {
   CaMembershipPlanId,
   AssessmentQuotaStatus,
   fetchServerAssessmentQuota,
+  evaluateMembershipTransition,
   getCaPlanByIdOrName,
 } from '../utils/membershipStore';
 import { CaMembershipModal } from '../components/common/CaMembershipModal';
+import { CaLeadWorkspaceModal } from '../components/common/CaLeadWorkspaceModal';
+import { InvoiceReceiptModal, InvoiceReceiptData } from '../components/common/InvoiceReceiptModal';
+import { showToast } from '../components/common/ui/Toast';
+import { validateStrongPassword } from '../utils/validation';
 import api from '../api/apiClient';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import {
@@ -57,7 +66,8 @@ type CATab =
   | 'projects-assessed'
   | 'new-leads'
   | 'nearest-consultant'
-  | 'upgrade';
+  | 'upgrade'
+  | 'profile';
 
 export const CADashboard: React.FC<CADashboardProps> = ({
   user,
@@ -66,11 +76,22 @@ export const CADashboard: React.FC<CADashboardProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<CATab>('overview');
   const [leads, setLeads] = useState<LeadRecord[]>([]);
+  const [caProjects, setCaProjects] = useState<any[]>([]);
+  const [selectedLead, setSelectedLead] = useState<LeadRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [selectedCaPlanId, setSelectedCaPlanId] = useState<CaMembershipPlanId | null>(null);
   const [caQuota, setCaQuota] = useState<AssessmentQuotaStatus | null>(null);
+  const [caPaymentHistory, setCaPaymentHistory] = useState<any[]>([]);
+  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceReceiptData | null>(null);
+  const [profileName, setProfileName] = useState(user?.name || '');
+  const [profileFirm, setProfileFirm] = useState(user?.company || '');
+  const [profilePhone, setProfilePhone] = useState(user?.phone || '');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const openCaMembershipModal = (planId: CaMembershipPlanId | null = null) => {
     setSelectedCaPlanId(planId);
@@ -84,16 +105,24 @@ export const CADashboard: React.FC<CADashboardProps> = ({
   const loadData = async () => {
     setLoading(true);
     try {
-      const leadData = await fetchLeadsFromDatabase().catch(() => getStoredLeads());
+      const [leadData, projectsData] = await Promise.all([
+        fetchLeadsFromDatabase().catch(() => getStoredLeads()),
+        api.projects.getAll().catch(() => []),
+      ]);
       setLeads(leadData);
+      setCaProjects(Array.isArray(projectsData) ? projectsData : []);
       if (user?.email) {
-        const quota = await fetchServerAssessmentQuota({
-          user,
-          email: user.email,
-          mobile: user.phone,
-          localCompletedCount: leadData.filter((l) => l.assessmentCompleted).length,
-        }).catch(() => null);
+        const [quota, history] = await Promise.all([
+          fetchServerAssessmentQuota({
+            user,
+            email: user.email,
+            mobile: user.phone,
+            localCompletedCount: leadData.filter((l) => l.assessmentCompleted).length,
+          }).catch(() => null),
+          api.payments.getHistory().catch(() => []),
+        ]);
         if (quota) setCaQuota(quota);
+        if (Array.isArray(history)) setCaPaymentHistory(history);
       }
     } catch (err) {
       console.warn('Error loading CA dashboard data:', err);
@@ -107,39 +136,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
     setConsultantLoading(true);
     try {
       const data = await api.caAdmin.getNearestConsultants(loc);
-      if (data && data.consultants) {
-        setConsultants(data.consultants);
-      } else {
-        setConsultants([
-          {
-            name: 'Vikramaditya Singhania',
-            firm: 'Singhania Engineering DPR Consultants',
-            email: 'vikram.singhania@inisio-advisory.in',
-            phone: '+91 98200 44556',
-            location: 'Mumbai, Maharashtra',
-            sectors: ['Infrastructure', 'Renewable Energy', 'Manufacturing'],
-            projectsCompleted: 42,
-          },
-          {
-            name: 'Dr. C. R. Subramanian',
-            firm: 'Deccan Techno-Economic Advisory',
-            email: 'subramanian.cr@inisio-advisory.in',
-            phone: '+91 94440 88990',
-            location: 'Chennai / Hyderabad',
-            sectors: ['Pharmaceuticals', 'Chemicals', 'Textiles'],
-            projectsCompleted: 38,
-          },
-          {
-            name: 'Harvinder Sodhi',
-            firm: 'North India Project Syndications',
-            email: 'harvinder.sodhi@inisio-advisory.in',
-            phone: '+91 98110 33445',
-            location: 'New Delhi / NCR',
-            sectors: ['Logistics', 'Steel & Metallurgy', 'Agro-Processing'],
-            projectsCompleted: 29,
-          },
-        ]);
-      }
+      setConsultants(Array.isArray(data?.consultants) ? data.consultants : []);
     } catch {
       setConsultants([]);
     } finally {
@@ -157,16 +154,9 @@ export const CADashboard: React.FC<CADashboardProps> = ({
 
   const userEmail = (user?.email || '').toLowerCase().trim();
 
-  const ownLeads = leads.filter((l) => {
-    const src = (l.source || '').toLowerCase();
-    const ca = (l.assignedCA || '').toLowerCase();
-    return src.includes('own') || src.includes('practice') || src.includes('ca') || (userEmail && ca === userEmail);
-  });
+  const ownLeads = leads.filter((l) => isOwnCaLead(l, userEmail));
 
-  const inisioLeads = leads.filter((l) => {
-    const src = (l.source || '').toLowerCase();
-    return !src.includes('own') && !src.includes('practice');
-  });
+  const inisioLeads = leads.filter((l) => isInisioPlatformLead(l, userEmail));
 
   const assessedProjects = leads.filter((l) => {
     return (
@@ -188,6 +178,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
     { id: 'new-leads' as CATab, label: 'New Leads', mobileLabel: 'New Leads', icon: PlusCircle, count: newLeads.length },
     { id: 'nearest-consultant' as CATab, label: 'Contact Consultant', mobileLabel: 'Consultant', icon: MapPin },
     { id: 'upgrade' as CATab, label: 'Membership Upgrade', mobileLabel: 'Upgrade', icon: Award },
+    { id: 'profile' as CATab, label: 'Profile & Security', mobileLabel: 'Profile', icon: UserCog },
   ];
 
   const handleSelectTab = (tab: string) => {
@@ -578,9 +569,21 @@ export const CADashboard: React.FC<CADashboardProps> = ({
                         {lead.industry || 'General Industry'}
                       </td>
                       <td className={`${DASHBOARD_TABLE.td} text-right font-bold text-slate-900 tabular-nums whitespace-nowrap`}>
-                        <div>₹ {lead.totalCostCr || lead.projectCost || '0'} Cr</div>
-                        <div className="text-xs font-normal text-slate-500">
-                          Debt: ₹ {lead.loanRequiredCr || lead.proposedLoan || '0'} Cr
+                        <div className="flex items-center justify-end gap-3">
+                          <div>
+                            <div>₹ {lead.totalCostCr || lead.projectCost || '0'} Cr</div>
+                            <div className="text-xs font-normal text-slate-500">
+                              Debt: ₹ {lead.loanRequiredCr || lead.proposedLoan || '0'} Cr
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLead(lead)}
+                            className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <ClipboardCheck className="w-3.5 h-3.5" />
+                            <span>Workspace</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -697,9 +700,21 @@ export const CADashboard: React.FC<CADashboardProps> = ({
                         {lead.industry || 'General Industry'}
                       </td>
                       <td className={`${DASHBOARD_TABLE.td} text-right font-bold text-slate-900 tabular-nums whitespace-nowrap`}>
-                        <div>₹ {lead.totalCostCr || lead.projectCost || '0'} Cr</div>
-                        <div className="text-xs font-normal text-slate-500">
-                          Debt: ₹ {lead.loanRequiredCr || lead.proposedLoan || '0'} Cr
+                        <div className="flex items-center justify-end gap-3">
+                          <div>
+                            <div>₹ {lead.totalCostCr || lead.projectCost || '0'} Cr</div>
+                            <div className="text-xs font-normal text-slate-500">
+                              Debt: ₹ {lead.loanRequiredCr || lead.proposedLoan || '0'} Cr
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLead(lead)}
+                            className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <ClipboardCheck className="w-3.5 h-3.5" />
+                            <span>Workspace</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -977,6 +992,15 @@ export const CADashboard: React.FC<CADashboardProps> = ({
             </div>
           </DashboardCard>
 
+          {!consultantLoading && consultants.length === 0 ? (
+            <DashboardCard className="p-6">
+              <DashboardEmptyState
+                icon={MapPin}
+                title="No consultants found for this location"
+                description="Try clearing or broadening your city/state search to view accredited DPR & project finance consultants."
+              />
+            </DashboardCard>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {consultants.map((c, idx) => (
               <div
@@ -997,35 +1021,46 @@ export const CADashboard: React.FC<CADashboardProps> = ({
                   <div className="space-y-1.5 text-xs text-slate-600">
                     <div className="flex items-center gap-2">
                       <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{c.location}</span>
+                      <span>{c.location || [c.city, c.state].filter(Boolean).join(', ') || 'India'}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="tabular-nums">{c.phone}</span>
+                      <span className="tabular-nums">{c.phone || 'Contact via introduction desk'}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">{c.email}</span>
+                      <span className="truncate">{c.email || 'Shared after introduction request'}</span>
                     </div>
                   </div>
 
-                  {c.sectors && (
+                  {(c.sectors || c.servicesOffered)?.length > 0 && (
                     <div className="text-xs text-slate-500 pt-1">
-                      {c.sectors.join(' · ')}
+                      {(c.sectors || c.servicesOffered).join(' · ')}
                     </div>
                   )}
                 </div>
 
-                <a
-                  href={`mailto:${c.email}?subject=Project Consultation Inquiry via Inisio CA Desk`}
-                  className="w-full min-h-11 py-2.5 px-4 bg-slate-900 hover:bg-blue-600 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <span>Contact Consultant</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                {c.email ? (
+                  <a
+                    href={`mailto:${c.email}?subject=Project Consultation Inquiry via Inisio CA Desk`}
+                    className="w-full min-h-11 py-2.5 px-4 bg-slate-900 hover:bg-blue-600 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Contact Consultant</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTab('inisio-leads')}
+                    className="w-full min-h-11 py-2.5 px-4 bg-slate-900 hover:bg-blue-600 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Request Introduction</span>
+                  </button>
+                )}
               </div>
             ))}
           </div>
+          )}
         </div>
       )}
 
@@ -1033,6 +1068,19 @@ export const CADashboard: React.FC<CADashboardProps> = ({
       {activeTab === 'upgrade' && (() => {
         const activeCaPlanId = caQuota?.activePlanId || user?.membershipPlanId || 'ca_founding_free';
         const activeCaPlan = getCaPlanByIdOrName(activeCaPlanId);
+        const caMembershipState = {
+          membershipPlanId: activeCaPlanId,
+          membershipStatus:
+            caQuota?.statusLabel === 'Expired'
+              ? 'Expired'
+              : caQuota?.hasPaidMembership
+                ? caQuota?.isExpiringSoon
+                  ? 'Expiring Soon'
+                  : 'Active'
+                : user?.membershipStatus || 'Free Plan',
+          membershipActivatedAt: caQuota?.activatedAt || user?.membershipActivatedAt || null,
+          membershipExpiresAt: caQuota?.expiresAt || user?.membershipExpiresAt || null,
+        };
 
         return (
           <div className="space-y-6">
@@ -1122,7 +1170,11 @@ export const CADashboard: React.FC<CADashboardProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {CA_CITY_PLANS.map((plan) => {
-                  const isCurrent = activeCaPlanId === plan.id;
+                  const transition = evaluateMembershipTransition({
+                    existingUser: caMembershipState,
+                    targetPlan: plan.id,
+                  });
+                  const isBlocked = !transition.allowed;
                   return (
                     <div
                       key={plan.id}
@@ -1160,13 +1212,29 @@ export const CADashboard: React.FC<CADashboardProps> = ({
                         </ul>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => openCaMembershipModal(plan.id)}
-                        className="w-full min-h-11 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer"
-                      >
-                        {isCurrent ? 'Current Plan · Renew' : plan.buttonText}
-                      </button>
+                      <div className="space-y-1.5">
+                        <button
+                          type="button"
+                          data-testid={`ca-plan-btn-${plan.id}`}
+                          disabled={isBlocked}
+                          title={transition.reason || undefined}
+                          onClick={() => openCaMembershipModal(plan.id)}
+                          className={`w-full min-h-11 py-2.5 font-semibold text-xs rounded-xl transition-colors ${
+                            isBlocked
+                              ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                              : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'
+                          }`}
+                        >
+                          {isBlocked
+                            ? transition.actionLabel || 'Active Plan'
+                            : transition.actionLabel && transition.actionLabel !== 'Select Plan'
+                              ? transition.actionLabel
+                              : plan.buttonText}
+                        </button>
+                        {isBlocked && transition.reason && (
+                          <p className="text-[11px] text-slate-500 text-center leading-snug">{transition.reason}</p>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -1190,7 +1258,11 @@ export const CADashboard: React.FC<CADashboardProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {CA_PRIORITY_PLANS.map((plan) => {
-                  const isCurrent = activeCaPlanId === plan.id;
+                  const transition = evaluateMembershipTransition({
+                    existingUser: caMembershipState,
+                    targetPlan: plan.id,
+                  });
+                  const isBlocked = !transition.allowed;
                   return (
                     <div
                       key={plan.id}
@@ -1220,13 +1292,29 @@ export const CADashboard: React.FC<CADashboardProps> = ({
                         </ul>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => openCaMembershipModal(plan.id)}
-                        className="w-full min-h-11 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer"
-                      >
-                        {isCurrent ? 'Current Plan · Renew' : plan.buttonText}
-                      </button>
+                      <div className="space-y-1.5">
+                        <button
+                          type="button"
+                          data-testid={`ca-plan-btn-${plan.id}`}
+                          disabled={isBlocked}
+                          title={transition.reason || undefined}
+                          onClick={() => openCaMembershipModal(plan.id)}
+                          className={`w-full min-h-11 py-2.5 font-semibold text-xs rounded-xl transition-colors ${
+                            isBlocked
+                              ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                              : 'bg-slate-900 hover:bg-slate-800 text-white cursor-pointer'
+                          }`}
+                        >
+                          {isBlocked
+                            ? transition.actionLabel || 'Active Plan'
+                            : transition.actionLabel && transition.actionLabel !== 'Select Plan'
+                              ? transition.actionLabel
+                              : plan.buttonText}
+                        </button>
+                        {isBlocked && transition.reason && (
+                          <p className="text-[11px] text-slate-500 text-center leading-snug">{transition.reason}</p>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -1236,9 +1324,236 @@ export const CADashboard: React.FC<CADashboardProps> = ({
                 {CA_MEMBERSHIP_NOTES.taxAndPriority}
               </div>
             </DashboardCard>
+
+            {(() => {
+              const issuedInvoices = caPaymentHistory.filter((p) =>
+                ['captured', 'refunded'].includes(String(p.status || '').toLowerCase())
+              );
+              if (issuedInvoices.length === 0) return null;
+              return (
+                <DashboardCard className="p-5 sm:p-6 space-y-3">
+                  <DashboardCardHeader
+                    title="CA Payment & GST Invoices"
+                    description="Historical membership tax invoices for your Chartered Accountant account"
+                  />
+                  <div className="space-y-2.5">
+                    {issuedInvoices.map((p) => {
+                      const statusLower = String(p.status || '').toLowerCase();
+                      const isCaptured = statusLower === 'captured';
+                      const isRefunded = statusLower === 'refunded';
+                      return (
+                        <div
+                          key={p._id || p.orderId}
+                          className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <Receipt className="w-4 h-4 text-blue-600 shrink-0" />
+                            <div>
+                              <div className="font-bold text-slate-900">
+                                {p.planName}
+                                {p.invoiceNumber ? (
+                                  <span className="ml-2 font-mono text-[11px] font-semibold text-slate-500">
+                                    ({p.invoiceNumber})
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                Base ₹{p.baseAmount ?? p.amount} + GST ₹{p.gstAmount ?? 0} = ₹{p.amount} INR ·{' '}
+                                {new Date(p.updatedAt || p.createdAt).toLocaleDateString('en-IN', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  timeZone: 'Asia/Kolkata',
+                                })}{' '}
+                                IST
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 self-start sm:self-auto">
+                            <span
+                              className={`font-semibold px-2.5 py-0.5 rounded-full border ${
+                                isRefunded
+                                  ? 'text-rose-700 bg-rose-50 border-rose-200'
+                                  : isCaptured
+                                    ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                                    : 'text-amber-700 bg-amber-50 border-amber-200'
+                              }`}
+                            >
+                              {isCaptured ? 'Paid' : p.status}
+                            </span>
+                            {(isCaptured || isRefunded) && (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedInvoice(p)}
+                                className="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold rounded-lg transition-colors cursor-pointer"
+                              >
+                                View Invoice
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </DashboardCard>
+              );
+            })()}
           </div>
         );
       })()}
+
+      {/* 8. Profile & Security Tab */}
+      {activeTab === 'profile' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <DashboardCard className="p-5 sm:p-6 space-y-4">
+            <DashboardCardHeader
+              title="CA Practice Profile"
+              description="Update your practice details displayed across promoter introductions and audits."
+            />
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Full Name</label>
+                <input
+                  type="text"
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Firm / Practice Name</label>
+                <input
+                  type="text"
+                  value={profileFirm}
+                  onChange={(e) => setProfileFirm(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Phone Number</label>
+                <input
+                  type="text"
+                  value={profilePhone}
+                  onChange={(e) => setProfilePhone(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={savingProfile}
+                onClick={async () => {
+                  setSavingProfile(true);
+                  try {
+                    await api.auth.updateProfile({
+                      name: profileName.trim(),
+                      company: profileFirm.trim(),
+                      phone: profilePhone.trim(),
+                    });
+                    showToast('CA profile updated successfully.', { type: 'success' });
+                    loadData();
+                  } catch (err: any) {
+                    showToast(err?.message || 'Unable to update CA profile.', { type: 'error' });
+                  } finally {
+                    setSavingProfile(false);
+                  }
+                }}
+                className="min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+              >
+                {savingProfile ? 'Saving...' : 'Save Profile'}
+              </button>
+            </div>
+          </DashboardCard>
+
+          <DashboardCard className="p-5 sm:p-6 space-y-4">
+            <DashboardCardHeader
+              title="Password & Active Sessions"
+              description="Update your CA Desk password or revoke active sessions across all other devices."
+            />
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Current Password</label>
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">
+                  New Password (Min. 8 chars: upper, lower, number, special)
+                </label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Min. 8 chars (A-Z, a-z, 0-9, symbol)"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={changingPassword}
+                  onClick={async () => {
+                    const check = validateStrongPassword(newPassword);
+                    if (!check.isValid) {
+                      showToast(check.error || 'Password must meet all strength requirements.', { type: 'error' });
+                      return;
+                    }
+                    setChangingPassword(true);
+                    try {
+                      const res = await api.auth.changePassword({ currentPassword, newPassword });
+                      if (res?.token) localStorage.setItem('inisio_auth_token', res.token);
+                      setCurrentPassword('');
+                      setNewPassword('');
+                      showToast('Password updated across your account.', { type: 'success' });
+                    } catch (err: any) {
+                      showToast(err?.message || 'Unable to change password.', { type: 'error' });
+                    } finally {
+                      setChangingPassword(false);
+                    }
+                  }}
+                  className="min-h-11 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl cursor-pointer disabled:opacity-50"
+                >
+                  {changingPassword ? 'Updating...' : 'Change Password'}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await api.auth.logoutAll();
+                      showToast('All active sessions revoked.', { type: 'info' });
+                      if (onLogout) onLogout();
+                    } catch (err: any) {
+                      showToast(err?.message || 'Unable to revoke all sessions.', { type: 'error' });
+                    }
+                  }}
+                  className="min-h-11 px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-xl cursor-pointer"
+                >
+                  Log Out All Devices
+                </button>
+              </div>
+            </div>
+          </DashboardCard>
+        </div>
+      )}
+
+      <CaLeadWorkspaceModal
+        lead={selectedLead}
+        projects={caProjects}
+        isOpen={Boolean(selectedLead)}
+        onClose={() => setSelectedLead(null)}
+        onUpdated={loadData}
+      />
+
+      <InvoiceReceiptModal
+        invoice={selectedInvoice}
+        isOpen={Boolean(selectedInvoice)}
+        onClose={() => setSelectedInvoice(null)}
+        fallbackName={user?.name}
+        fallbackEmail={user?.email}
+      />
 
       {isUpgradeModalOpen && (
         <CaMembershipModal

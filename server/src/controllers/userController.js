@@ -41,7 +41,7 @@ export const updateUserRole = async (req, res, next) => {
   try {
     const { role } = req.body;
     if (!role) return sendError(res, 'Role is required', 400);
-    const updated = await changeUserRole(req.params.id, role);
+    const updated = await changeUserRole(req.params.id, role, req.user);
     if (!updated) return sendError(res, 'User not found', 404);
     return sendSuccess(res, updated, `User role updated to ${role}`);
   } catch (error) {
@@ -53,7 +53,7 @@ export const updateUserStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
     if (!status) return sendError(res, 'Status is required', 400);
-    const updated = await changeUserStatus(req.params.id, status);
+    const updated = await changeUserStatus(req.params.id, status, req.user);
     if (!updated) return sendError(res, 'User not found', 404);
     return sendSuccess(res, updated, `User status updated to ${status}`);
   } catch (error) {
@@ -63,7 +63,7 @@ export const updateUserStatus = async (req, res, next) => {
 
 export const deleteUser = async (req, res, next) => {
   try {
-    const deleted = await removeUserById(req.params.id);
+    const deleted = await removeUserById(req.params.id, req.user);
     if (!deleted) return sendError(res, 'User not found', 404);
     return sendSuccess(res, null, 'User deleted successfully');
   } catch (error) {

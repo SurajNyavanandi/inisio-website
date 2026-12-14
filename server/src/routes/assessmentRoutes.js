@@ -7,7 +7,11 @@ import {
   getAllAssessments,
 } from '../controllers/assessmentController.js';
 import { authenticateUser, authorizeRoles, optionalAuth } from '../middlewares/authMiddleware.js';
-import { validateBody } from '../validators/requestValidators.js';
+import {
+  validateSchema,
+  assessmentEvaluateSchema,
+  assessmentQuickCalcSchema,
+} from '../validators/requestValidators.js';
 
 const router = express.Router();
 
@@ -15,8 +19,8 @@ const router = express.Router();
 router.get('/quota', optionalAuth, getAssessmentQuota);
 
 // Public / User evaluate endpoint
-router.post('/evaluate', optionalAuth, validateBody(['industry', 'projectCostCr']), evaluateProject);
-router.post('/quick-calc', calculateQuickMetrics);
+router.post('/evaluate', optionalAuth, validateSchema(assessmentEvaluateSchema), evaluateProject);
+router.post('/quick-calc', validateSchema(assessmentQuickCalcSchema), calculateQuickMetrics);
 
 // User's own assessments
 router.get('/my-assessments', authenticateUser, getUserAssessments);

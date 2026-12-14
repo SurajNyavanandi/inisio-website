@@ -17,6 +17,7 @@ import {
   Landmark,
   CheckCircle2,
   Clock,
+  Users,
 } from 'lucide-react';
 import {
   fetchLeadsFromDatabaseStrict,
@@ -28,6 +29,7 @@ import { api } from '../api/apiClient';
 import { ConfirmDialog } from '../components/common/ui/Dialog';
 import { UserProfileDetailModal } from '../components/common/UserProfileDetailModal';
 import { LeadEditModal } from '../components/common/LeadEditModal';
+import { AdminCaManagementView } from '../components/common/AdminCaManagementView';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import {
   DashboardCard,
@@ -41,7 +43,7 @@ import {
   DASHBOARD_TABLE,
 } from '../components/layout/DashboardPrimitives';
 
-type AdminDeskTab = 'overview' | 'under-review' | 'funded';
+type AdminDeskTab = 'overview' | 'under-review' | 'funded' | 'ca-management';
 
 export const AdminDashboardView: React.FC<{
   currentUser?: AuthUser | null;
@@ -166,11 +168,13 @@ export const AdminDashboardView: React.FC<{
 
   const totalCostSum = leads.reduce((acc, curr) => acc + (Number(curr.projectCost || curr.totalCostCr) || 0), 0);
   const totalLoanSum = leads.reduce((acc, curr) => acc + (Number(curr.proposedLoan || curr.loanRequiredCr) || 0), 0);
+  const underwritingSuccessPct = leads.length > 0 ? Math.round((fundedLeads.length / leads.length) * 100) : 0;
 
   const navItems = [
     { id: 'overview' as AdminDeskTab, label: 'All Projects & Leads', mobileLabel: 'All Leads', icon: LayoutDashboard, count: leads.length },
     { id: 'under-review' as AdminDeskTab, label: 'In Appraisal', mobileLabel: 'Appraisal', icon: Clock, count: reviewLeads.length },
     { id: 'funded' as AdminDeskTab, label: 'Funded & Sanctioned', mobileLabel: 'Funded', icon: CheckCircle2, count: fundedLeads.length },
+    { id: 'ca-management' as AdminDeskTab, label: 'CA Management', mobileLabel: 'CA Network', icon: Users },
   ];
 
   const activeNav = navItems.find((i) => i.id === activeTab);
@@ -376,14 +380,17 @@ export const AdminDashboardView: React.FC<{
         />
         <DashboardKpiCard
           label="Underwriting Success"
-          value={leads.length > 0 ? '100%' : '0%'}
-          subtext="Pipeline clearance"
+          value={`${underwritingSuccessPct}%`}
+          subtext={`${fundedLeads.length} of ${leads.length} sanctioned`}
           icon={CheckCircle2}
           tone="emerald"
           onClick={() => setActiveTab('funded')}
         />
       </div>
 
+      {activeTab === 'ca-management' ? (
+        <AdminCaManagementView isReadOnly={isReadOnly} leads={leads} onLeadsUpdated={loadLeads} />
+      ) : (
       <DashboardCard>
         <DashboardCardHeader
           title={activeNav?.label || 'Projects & Leads Directory'}
@@ -570,6 +577,7 @@ export const AdminDashboardView: React.FC<{
           </table>
         </div>
       </DashboardCard>
+      )}
 
       <UserProfileDetailModal
         lead={detailTarget}

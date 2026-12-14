@@ -172,6 +172,17 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
         </button>
       </div>
     </div>
+  ) : !isRoleAuthorizedForDashboard(currentUser.role, 'user-dashboard') ? (
+    <ForbiddenPage
+      currentUser={currentUser}
+      attemptedDashboard="user-dashboard"
+      onNavigateToAuthorizedDashboard={() => onSelectTab(getDashboardTabForRole(currentUser.role))}
+      onNavigateHome={() => onSelectTab('home')}
+      onSwitchAccount={() => {
+        onLogout();
+        onOpenAuth('login');
+      }}
+    />
   ) : (
     <Suspense fallback={<DashboardSkeleton />}>
       <div className="animate-in fade-in duration-300 h-full">
@@ -232,6 +243,30 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     );
   };
 
+  const caAdminElement =
+    currentUser && !isRoleAuthorizedForDashboard(currentUser.role, 'ca-admin-dashboard') ? (
+      <ForbiddenPage
+        currentUser={currentUser}
+        attemptedDashboard="ca-admin-dashboard"
+        onNavigateToAuthorizedDashboard={() => onSelectTab(getDashboardTabForRole(currentUser.role))}
+        onNavigateHome={() => onSelectTab('home')}
+        onSwitchAccount={() => {
+          onLogout();
+          onOpenAuth('login');
+        }}
+      />
+    ) : (
+      <Suspense fallback={<DashboardSkeleton />}>
+        <div className="animate-in fade-in duration-300 h-full">
+          <CaAdminDashboardPage
+            user={currentUser}
+            onLogout={onLogout}
+            onNavigateHome={() => onSelectTab('home')}
+          />
+        </div>
+      </Suspense>
+    );
+
   return (
     <Routes>
       <Route path="/" element={homeElement} />
@@ -257,34 +292,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
         element={renderProtectedPortal('admin', 'admin-dashboard', AdminDashboardPage)}
       />
 
-      <Route
-        path="/ca-admin-dashboard"
-        element={
-          <Suspense fallback={<DashboardSkeleton />}>
-            <div className="animate-in fade-in duration-300 h-full">
-              <CaAdminDashboardPage
-                user={currentUser}
-                onLogout={onLogout}
-                onNavigateHome={() => onSelectTab('home')}
-              />
-            </div>
-          </Suspense>
-        }
-      />
-      <Route
-        path="/ca-admin"
-        element={
-          <Suspense fallback={<DashboardSkeleton />}>
-            <div className="animate-in fade-in duration-300 h-full">
-              <CaAdminDashboardPage
-                user={currentUser}
-                onLogout={onLogout}
-                onNavigateHome={() => onSelectTab('home')}
-              />
-            </div>
-          </Suspense>
-        }
-      />
+      <Route path="/ca-admin-dashboard" element={caAdminElement} />
+      <Route path="/ca-admin" element={caAdminElement} />
 
       <Route
         path="/assessment"

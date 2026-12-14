@@ -3,6 +3,9 @@
  * Clean, responsive HTML email with safe variable escaping and live template editing support.
  */
 
+import EmailTemplate from '../models/EmailTemplate.js';
+import { isDBConnected } from '../config/db.js';
+
 const escapeHtml = (value) =>
   String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -112,6 +115,44 @@ export const updateActivationConfirmationTemplate = ({ subject, html, text } = {
     activationConfirmationTemplate.text = text;
   }
   return activationConfirmationTemplate;
+};
+
+export const getActivationConfirmationTemplate = async () => {
+  if (isDBConnected()) {
+    try {
+      const doc = await EmailTemplate.findOne({ key: 'activation-confirmation' }).lean();
+      if (doc) {
+        activationConfirmationTemplate = {
+          subject: doc.subject,
+          html: doc.html,
+          text: doc.text || activationConfirmationTemplate.text,
+        };
+      }
+    } catch (err) {
+      console.warn('[activationConfirmationEmail] DB load warning:', err.message);
+    }
+  }
+  return activationConfirmationTemplate;
+};
+
+export const saveActivationConfirmationTemplate = async ({ subject, html, text, updatedBy = '' } = {}) => {
+  const next = updateActivationConfirmationTemplate({ subject, html, text });
+  if (isDBConnected()) {
+    await EmailTemplate.findOneAndUpdate(
+      { key: 'activation-confirmation' },
+      {
+        $set: {
+          key: 'activation-confirmation',
+          subject: next.subject,
+          html: next.html,
+          text: next.text,
+          updatedBy,
+        },
+      },
+      { upsert: true, new: true }
+    );
+  }
+  return next;
 };
 
 export const renderActivationConfirmationEmail = (vars = {}, templateOverride = null) => {

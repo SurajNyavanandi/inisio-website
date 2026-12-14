@@ -1,5 +1,7 @@
 import { AuthUser } from '../types';
 import { api } from '../api/apiClient';
+export { evaluateMembershipTransition } from './membershipTransition';
+export type { MembershipTransitionResult, MembershipUserState, MembershipPlanMeta } from './membershipTransition';
 
 export const FREE_ASSESSMENT_LIMIT = 1;
 export const FREE_ASSESSMENT_LIMIT_CODE = 'FREE_ASSESSMENT_LIMIT_REACHED';

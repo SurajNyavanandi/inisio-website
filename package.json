@@ -25,6 +25,10 @@
     "build:client": "npm run build --workspace=client",
     "start": "npm run start --workspace=server",
     "lint": "npm run lint --workspace=client",
-    "preview": "npm run preview --workspace=client"
+    "preview": "npm run preview --workspace=client",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

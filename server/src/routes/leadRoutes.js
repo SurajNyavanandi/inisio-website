@@ -17,6 +17,7 @@ import { authenticateUser, authorizeRoles, restrictSuperAdminViewer, optionalAut
 import {
   validateSchema,
   leadCreateSchema,
+  leadUpdateSchema,
   leadAssignSchema,
   leadProgressSchema,
   journeyActionSchema,
@@ -40,7 +41,7 @@ router.put('/:id/journey', authenticateUser, restrictSuperAdminViewer, validateS
 router.get('/:id', authenticateUser, getLeadById);
 router.put('/:id/assignment', authenticateUser, restrictSuperAdminViewer, authorizeRoles('admin'), validateSchema(leadAssignSchema), assignLead);
 router.put('/:id/progress', authenticateUser, restrictSuperAdminViewer, authorizeRoles('admin', 'ca', 'dpr', 'prosync', 'user'), validateSchema(leadProgressSchema), updateLeadProgress);
-router.put('/:id', authenticateUser, restrictSuperAdminViewer, validateIndianPhone('mobile'), updateLead);
+router.put('/:id', authenticateUser, restrictSuperAdminViewer, validateSchema(leadUpdateSchema), validateIndianPhone('mobile'), updateLead);
 router.delete('/clear-all', authenticateUser, restrictSuperAdminViewer, authorizeRoles('admin'), clearAllLeads);
 router.delete('/:id', authenticateUser, restrictSuperAdminViewer, authorizeRoles('admin'), deleteLead);
 

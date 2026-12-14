@@ -106,11 +106,9 @@ export const createOrder = async ({
       }
     }
   } else {
-    if (!amount || isNaN(amount) || Number(amount) <= 0) {
-      const error = new Error('A valid positive payment amount is required');
-      error.statusCode = 400;
-      throw error;
-    }
+    const error = new Error('Unsupported payable item type. Only server-priced membership plans are permitted.');
+    error.statusCode = 400;
+    throw error;
   }
 
   const amountPaise = Math.round(totalPayableInr * 100);
@@ -364,9 +362,12 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
       planName
   );
   let activatedAt = existingRecord?.updatedAt || now;
-  let expiresAt = resolvedPlan.validityDays
-    ? new Date(now.getTime() + resolvedPlan.validityDays * 86400000)
-    : null;
+  let expiresAt =
+    alreadyCaptured && existingRecord?.grantedExpiresAt !== undefined
+      ? existingRecord.grantedExpiresAt
+      : resolvedPlan.validityDays
+        ? new Date(now.getTime() + resolvedPlan.validityDays * 86400000)
+        : null;
 
   if (!alreadyCaptured && cleanEmail && resolvedPlan.id !== 'free_plan' && resolvedPlan.id !== 'ca_founding_free') {
     let existingUser = null;
@@ -402,6 +403,7 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
     }
 
     const prevHistory = Array.isArray(existingUser?.membershipHistory) ? existingUser.membershipHistory : [];
+    updateMemoryPayment(orderId, { grantedExpiresAt: expiresAt });
     updateMemoryUser(cleanEmail, {
       ...membershipFields,
       ...(transition.historyEntry ? { membershipHistory: [...prevHistory, transition.historyEntry] } : {}),
@@ -450,6 +452,7 @@ const finalizeCapturedPaymentAndActivateMembership = async ({
         paymentId: paymentId || updatedRecord?.paymentId || '',
         orderId,
         paidAt: updatedRecord?.updatedAt || now,
+        expiresAt: updatedRecord?.grantedExpiresAt || expiresAt || null,
       })
         .then((res) => {
           if (res && res.success === false && isDBConnected()) {
@@ -762,23 +765,23 @@ export const verifyAndProcessWebhook = async ({ rawBody, signature }) => {
 
     if (refundedOrder?.userEmail && refundedOrder?.planId) {
       const targetEmail = String(refundedOrder.userEmail).toLowerCase().trim();
+      const refundedPlanDef = resolvePlanDefinition(refundedOrder.planId);
+      const isCaPlan = refundedPlanDef?.audience === 'ca' || refundedOrder?.notes?.audience === 'ca';
+      const revertFields = {
+        membershipPlanId: isCaPlan ? 'ca_founding_free' : 'free_plan',
+        membershipTier: isCaPlan ? 'Founding CA Offer (Free Plan)' : 'Free Plan',
+        membershipStatus: 'Expired',
+        membershipExpiresAt: null,
+      };
       if (isDBConnected()) {
         await User.findOneAndUpdate(
           { email: targetEmail, membershipPlanId: refundedOrder.planId },
           {
-            $set: {
-              membershipPlanId: 'free_plan',
-              membershipTier: 'Free Plan',
-              membershipStatus: 'Expired',
-            },
+            $set: revertFields,
           }
         ).catch(() => {});
       }
-      updateMemoryUser(targetEmail, {
-        membershipPlanId: 'free_plan',
-        membershipTier: 'Free Plan',
-        membershipStatus: 'Expired',
-      });
+      updateMemoryUser(targetEmail, revertFields);
     }
   }
 

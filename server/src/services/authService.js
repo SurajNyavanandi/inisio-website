@@ -201,9 +201,14 @@ export const registerUser = async ({ name, email, password, role = 'user', compa
     throw error;
   }
 
-  // Public self-registration only permits standard non-admin portal roles (default 'user')
-  const allowedSelfRegisterRoles = ['user', 'ca', 'dpr_consultant', 'prosync'];
+  // Public self-registration only permits standard non-admin portal roles (CA accounts onboard via CA Admin claim links)
   const requestedRole = String(role || 'user').toLowerCase().trim();
+  if (requestedRole === 'ca') {
+    const error = new Error('Public Chartered Accountant self-signup is disabled. CA profiles are onboarded via CA Admin claim invitations.');
+    error.statusCode = 403;
+    throw error;
+  }
+  const allowedSelfRegisterRoles = ['user', 'dpr_consultant', 'prosync'];
   const assignedRole = allowedSelfRegisterRoles.includes(requestedRole) ? requestedRole : 'user';
 
   const defaultCompany = company || (
@@ -432,21 +437,9 @@ export const verifyEmailOtp = async ({ email, otp, req }) => {
       }
 
       if (user.isVerified) {
-        await recordSuccessfulLogin(user, req);
-        const { token, refreshToken } = await issueSessionPair(user);
-        return {
-          _id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          company: user.company,
-          phone: user.phone,
-          avatarUrl: user.avatarUrl,
-          isVerified: true,
-          token,
-          refreshToken,
-          message: 'Account is already verified. Logged in successfully.',
-        };
+        const error = new Error('Account is already verified. Please sign in with your password.');
+        error.statusCode = 400;
+        throw error;
       }
 
       if (!verifyOtpCode(user.verificationOtp, cleanOtp)) {
@@ -519,21 +512,9 @@ export const verifyEmailOtp = async ({ email, otp, req }) => {
   }
 
   if (user.isVerified) {
-    await recordSuccessfulLogin(user, req);
-    const { token, refreshToken } = await issueSessionPair(user);
-    return {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      company: user.company,
-      phone: user.phone,
-      avatarUrl: user.avatarUrl,
-      isVerified: true,
-      token,
-      refreshToken,
-      message: 'Account is already verified. Logged in successfully.',
-    };
+    const error = new Error('Account is already verified. Please sign in with your password.');
+    error.statusCode = 400;
+    throw error;
   }
 
   if (!verifyOtpCode(user.verificationOtp, cleanOtp)) {
@@ -686,14 +667,19 @@ export const loginUser = async ({ email, password, req }) => {
 
       if (user) {
         if (user.passwordInitialized === false) {
-          const error = new Error(`No password has been set for ${cleanEmail} yet. Please click 'Forgot Password?' to receive a 6-digit code via email and set your password.`);
+          const error = new Error('Invalid email or password.');
           error.statusCode = 401;
           throw error;
         }
         const isMatch = await user.matchPassword(password);
         if (!isMatch) {
-          const error = new Error(`Incorrect password for ${cleanEmail}. If you forgot your password, please click 'Forgot Password?' to reset it.`);
+          const error = new Error('Invalid email or password.');
           error.statusCode = 401;
+          throw error;
+        }
+        if (['suspended', 'inactive', 'blocked'].includes(String(user.status || '').toLowerCase())) {
+          const error = new Error('Your account has been suspended. Please contact an administrator.');
+          error.statusCode = 403;
           throw error;
         }
 
@@ -767,34 +753,27 @@ export const loginUser = async ({ email, password, req }) => {
 
   // 2. Memory store fallback (only when explicitly allowed for local development)
   if (!shouldAllowMemoryFallback()) {
-    const error = new Error(`No account found with ${cleanEmail}. Please click 'Create Account' to sign up.`);
-    error.statusCode = 404;
-    throw error;
-  }
-
-  let user = findMemoryUserByEmail(cleanEmail);
-  if (!user && (isAdminEmail || isCaAdmin)) {
-    const error = new Error(`No password has been set for ${cleanEmail} yet. Please click 'Forgot Password?' to receive a 6-digit code via email and set your password.`);
+    const error = new Error('Invalid email or password.');
     error.statusCode = 401;
     throw error;
   }
 
-  if (!user) {
-    const error = new Error(`No account found with ${cleanEmail}. Please click 'Create Account' to sign up.`);
-    error.statusCode = 404;
-    throw error;
-  }
-
-  if (user.passwordInitialized === false) {
-    const error = new Error(`No password has been set for ${cleanEmail} yet. Please click 'Forgot Password?' to receive a 6-digit code via email and set your password.`);
+  let user = findMemoryUserByEmail(cleanEmail);
+  if (!user || user.passwordInitialized === false) {
+    const error = new Error('Invalid email or password.');
     error.statusCode = 401;
     throw error;
   }
 
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) {
-    const error = new Error(`Incorrect password for ${cleanEmail}. If you forgot your password, please click 'Forgot Password?' to reset it.`);
+    const error = new Error('Invalid email or password.');
     error.statusCode = 401;
+    throw error;
+  }
+  if (['suspended', 'inactive', 'blocked'].includes(String(user.status || '').toLowerCase())) {
+    const error = new Error('Your account has been suspended. Please contact an administrator.');
+    error.statusCode = 403;
     throw error;
   }
 
@@ -895,9 +874,6 @@ export const updateUserProfile = async (userId, updates) => {
         if (updates.company) user.company = updates.company;
         if (updates.phone) user.phone = updates.phone;
         if (updates.avatarUrl) user.avatarUrl = updates.avatarUrl;
-        if (updates.password && updates.password.length >= 6) {
-          user.password = updates.password; // Mongoose pre-save hook will hash it
-        }
 
         const updated = await user.save();
         return {
@@ -927,9 +903,6 @@ export const updateUserProfile = async (userId, updates) => {
   if (updates.company) memoryUsers[idx].company = updates.company;
   if (updates.phone) memoryUsers[idx].phone = updates.phone;
   if (updates.avatarUrl) memoryUsers[idx].avatarUrl = updates.avatarUrl;
-  if (updates.password && updates.password.length >= 6) {
-    memoryUsers[idx].password = await bcrypt.hash(updates.password, 10);
-  }
 
   const { password, verificationOtp, resetPasswordOtp, ...safeUser } = memoryUsers[idx];
   return safeUser;
@@ -1061,31 +1034,24 @@ export const forgotPassword = async (email, clientOrigin = '') => {
     }
   }
 
-  if (!foundUser) {
-    const error = new Error('No registered account found with this email address. Please click Create Account to sign up.');
-    error.statusCode = 404;
-    throw error;
+  if (foundUser) {
+    const baseUrl = (clientOrigin || config.APP_URL || 'http://localhost:5000').replace(/\/$/, '');
+    const resetLink = `${baseUrl}/?mode=reset-password&token=${encodeURIComponent(otp)}&email=${encodeURIComponent(cleanEmail)}`;
+
+    const mailResult = await sendPasswordResetEmail({
+      to: cleanEmail,
+      name: userName,
+      otp,
+      resetLink,
+    });
+    assertCriticalEmailDelivered(
+      mailResult,
+      'We could not send the password reset email right now. Please try again in a moment.'
+    );
   }
 
-  const baseUrl = (clientOrigin || config.APP_URL || 'http://localhost:5000').replace(/\/$/, '');
-  const resetLink = `${baseUrl}/?mode=reset-password&token=${encodeURIComponent(otp)}&email=${encodeURIComponent(cleanEmail)}`;
-
-  const mailResult = await sendPasswordResetEmail({
-    to: cleanEmail,
-    name: userName,
-    otp,
-    resetLink,
-  });
-  assertCriticalEmailDelivered(
-    mailResult,
-    'We could not send the password reset email right now. Please try again in a moment.'
-  );
-
-  const maskedEmail = maskEmail(cleanEmail);
   return {
-    message: `Password reset link and 6-digit code sent to ${maskedEmail}.`,
-    email: cleanEmail,
-    maskedEmail,
+    message: 'If an account is registered with that email address, a password reset link and verification code have been sent.',
     expiresIn: '15 minutes',
   };
 };
@@ -1231,6 +1197,15 @@ export const resetPassword = async ({ email, otp, newPassword }) => {
         throw error;
       }
 
+      if (user.passwordInitialized !== false && user.password) {
+        const isSameAsOld = await user.matchPassword(newPassword);
+        if (isSameAsOld) {
+          const error = new Error('New password cannot be the same as your previous password.');
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+
       user.password = newPassword;
       user.passwordInitialized = true;
       user.resetPasswordOtp = null;
@@ -1259,7 +1234,14 @@ export const resetPassword = async ({ email, otp, newPassword }) => {
         message: 'Password successfully updated! You are now logged in.',
       };
     } catch (err) {
-      if (err.statusCode || err.message.includes('Invalid') || err.message.includes('expired') || err.message.includes('not found') || err.message.includes('Too many')) {
+      if (
+        err.statusCode ||
+        err.message.includes('Invalid') ||
+        err.message.includes('expired') ||
+        err.message.includes('not found') ||
+        err.message.includes('Too many') ||
+        err.message.includes('previous password')
+      ) {
         throw err;
       }
     }
@@ -1297,6 +1279,15 @@ export const resetPassword = async ({ email, otp, newPassword }) => {
     const error = new Error('OTP code has expired.');
     error.statusCode = 400;
     throw error;
+  }
+
+  if (memUser.passwordInitialized !== false && memUser.password) {
+    const isSameAsOld = await bcrypt.compare(newPassword, memUser.password);
+    if (isSameAsOld) {
+      const error = new Error('New password cannot be the same as your previous password.');
+      error.statusCode = 400;
+      throw error;
+    }
   }
 
   memUser.password = await hashPasswordDirect(newPassword);
@@ -1617,18 +1608,50 @@ export const refreshSessionTokens = async ({ refreshToken, req }) => {
 };
 
 /**
- * Revoke current refresh token and invalidate existing access tokens by incrementing tokenVersion
+ * Revoke only the current device's refresh token (keeps other devices' sessions valid)
  */
 export const logoutUserSession = async ({ userId, refreshToken }) => {
   const tokenHash = refreshToken ? hashRefreshToken(refreshToken) : null;
+  if (!tokenHash) {
+    return { loggedOut: true };
+  }
+
   let userObj = null;
 
   if (isDBConnected()) {
     if (userId && mongoose.Types.ObjectId.isValid(userId)) {
       userObj = await User.findById(userId).select('+refreshTokens');
-    } else if (tokenHash) {
+    }
+    if (!userObj) {
       userObj = await User.findOne({ 'refreshTokens.tokenHash': tokenHash }).select('+refreshTokens');
     }
+  } else if (shouldAllowMemoryFallback()) {
+    userObj =
+      (userId ? findMemoryUserById(userId) : null) ||
+      memoryUsers.find(
+        (u) => Array.isArray(u.refreshTokens) && u.refreshTokens.some((e) => e?.tokenHash === tokenHash)
+      ) ||
+      null;
+  }
+
+  if (userObj) {
+    userObj.refreshTokens = (Array.isArray(userObj.refreshTokens) ? userObj.refreshTokens : []).filter(
+      (entry) => entry?.tokenHash !== tokenHash
+    );
+    if (typeof userObj.save === 'function') {
+      await userObj.save().catch(() => {});
+    }
+  }
+  return { loggedOut: true };
+};
+
+/**
+ * Revoke ALL active sessions and refresh tokens for a user across every device
+ */
+export const logoutAllSessions = async (userId) => {
+  let userObj = null;
+  if (isDBConnected() && userId && mongoose.Types.ObjectId.isValid(userId)) {
+    userObj = await User.findById(userId).select('+refreshTokens');
   } else if (shouldAllowMemoryFallback() && userId) {
     userObj = findMemoryUserById(userId);
   }
@@ -1640,7 +1663,74 @@ export const logoutUserSession = async ({ userId, refreshToken }) => {
       await userObj.save().catch(() => {});
     }
   }
-  return { loggedOut: true };
+  return { loggedOutAll: true };
+};
+
+/**
+ * Authenticated password change requiring current password verification & tokenVersion bump
+ */
+export const changeUserPassword = async ({ userId, currentPassword, newPassword }) => {
+  if (!currentPassword || !newPassword) {
+    const error = new Error('Current password and new password are required.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  let userObj = null;
+  const isDb = isDBConnected();
+  if (isDb && userId && mongoose.Types.ObjectId.isValid(userId)) {
+    userObj = await User.findById(userId).select('+password +refreshTokens');
+  } else if (shouldAllowMemoryFallback() && userId) {
+    userObj = findMemoryUserById(userId);
+  }
+
+  if (!userObj) {
+    const error = new Error('User not found.');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const isCurrentValid =
+    typeof userObj.matchPassword === 'function'
+      ? await userObj.matchPassword(currentPassword)
+      : await bcrypt.compare(currentPassword, userObj.password || '');
+
+  if (!isCurrentValid) {
+    const error = new Error('Current password is incorrect.');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const isSameAsCurrent =
+    typeof userObj.matchPassword === 'function'
+      ? await userObj.matchPassword(newPassword)
+      : await bcrypt.compare(newPassword, userObj.password || '');
+
+  if (isSameAsCurrent) {
+    const error = new Error('New password cannot be the same as your current password.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  userObj.password = typeof userObj.save === 'function' ? newPassword : await hashPasswordDirect(newPassword);
+  userObj.passwordInitialized = true;
+  userObj.tokenVersion = Number(userObj.tokenVersion || 0) + 1;
+  userObj.refreshTokens = [];
+
+  if (typeof userObj.save === 'function') {
+    await userObj.save();
+  }
+
+  const pair = await issueSessionPair(userObj);
+  return {
+    _id: userObj._id,
+    name: userObj.name,
+    email: userObj.email,
+    role: userObj.role,
+    token: pair.token,
+    refreshToken: pair.refreshToken,
+    message: 'Password updated successfully across your account.',
+  };
 };
 
 export default {
@@ -1651,6 +1741,8 @@ export default {
   adminLogin,
   refreshSessionTokens,
   logoutUserSession,
+  logoutAllSessions,
+  changeUserPassword,
   getUserProfile,
   updateUserProfile,
   forgotPassword,

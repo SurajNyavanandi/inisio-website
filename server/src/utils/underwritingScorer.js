@@ -15,9 +15,12 @@ export function calculateUnderwritingMetrics(data) {
     targetBankType = 'PSU',
   } = data;
 
-  const cost = Math.max(0.5, Number(projectCostCr) || 10);
-  const eqPct = Math.min(60, Math.max(10, Number(equityPercent) || 25));
-  const exp = Math.max(0, Number(promoterExpYears) || 0);
+  const rawCost = Number(projectCostCr);
+  const rawEq = Number(equityPercent);
+  const rawExp = Number(promoterExpYears);
+  const cost = Math.min(100000, Math.max(0.5, Number.isFinite(rawCost) && rawCost > 0 ? rawCost : 10));
+  const eqPct = Math.min(60, Math.max(10, Number.isFinite(rawEq) ? rawEq : 25));
+  const exp = Math.min(100, Math.max(0, Number.isFinite(rawExp) ? rawExp : 0));
 
   // Baseline feasibility score
   let score = 55;
@@ -69,7 +72,7 @@ export function calculateUnderwritingMetrics(data) {
   else estInterestRate = '12.00% - 14.50%';
 
   // Fixed system benchmark selected from the submitted industry.
-  const normalizedIndustry = industry.toLowerCase();
+  const normalizedIndustry = typeof industry === 'string' ? industry.toLowerCase() : String(industry || '').toLowerCase();
   let dscrEstimate = 1.40;
   if (/renewable|solar|wind|energy/.test(normalizedIndustry)) dscrEstimate = 1.35;
   else if (/manufactur|engineering|chemical|textile/.test(normalizedIndustry)) dscrEstimate = 1.48;

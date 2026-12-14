@@ -5,6 +5,8 @@ import {
   adminLogin,
   refreshSession,
   logout,
+  logoutAll,
+  changePassword,
   verifyEmail,
   getMe,
   updateProfile,
@@ -22,6 +24,7 @@ import {
   otpVerifySchema,
   emailOnlySchema,
   resetPasswordSchema,
+  changePasswordSchema,
   updateProfileSchema,
   validateIndianPhone,
 } from '../validators/requestValidators.js';
@@ -47,6 +50,8 @@ router.post('/resend-verification', otpLimiter, validateSchema(emailOnlySchema),
 
 // Protected routes
 router.get('/me', authenticateUser, getMe);
+router.post('/logout-all', authenticateUser, logoutAll);
+router.put('/change-password', authenticateUser, validateSchema(changePasswordSchema), changePassword);
 router.put('/profile', authenticateUser, validateSchema(updateProfileSchema), validateIndianPhone('phone'), updateProfile);
 
 export default router;

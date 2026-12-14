@@ -66,7 +66,32 @@ export const logout = async (req, res, next) => {
       refreshToken: cookieToken,
     });
     res.clearCookie('inisio_refresh_token', { ...getRefreshCookieOptions(), maxAge: undefined });
-    return sendSuccess(res, { loggedOut: true }, 'Logged out and session revoked cleanly', 200);
+    return sendSuccess(res, { loggedOut: true }, 'Logged out of current device cleanly', 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const logoutAll = async (req, res, next) => {
+  try {
+    await authService.logoutAllSessions(req.user?._id);
+    res.clearCookie('inisio_refresh_token', { ...getRefreshCookieOptions(), maxAge: undefined });
+    return sendSuccess(res, { loggedOutAll: true }, 'All active sessions have been revoked.', 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const result = await authService.changeUserPassword({
+      userId: req.user?._id,
+      currentPassword,
+      newPassword,
+    });
+    const safeResult = attachRefreshCookieAndSanitize(res, result);
+    return sendSuccess(res, safeResult, safeResult.message, 200);
   } catch (error) {
     next(error);
   }
@@ -142,9 +167,9 @@ export const verifyOtp = async (req, res, next) => {
     try {
       result = await authService.verifyEmailOtp({ email, otp, req });
     } catch (emailErr) {
-      try {
+      if (String(emailErr?.message || '').includes('already verified')) {
         result = await authService.verifyResetOtp({ email, otp });
-      } catch {
+      } else {
         throw emailErr;
       }
     }
@@ -188,6 +213,8 @@ export default {
   adminLogin,
   refreshSession,
   logout,
+  logoutAll,
+  changePassword,
   verifyEmail,
   getMe,
   updateProfile,

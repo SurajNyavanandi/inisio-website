@@ -17,9 +17,19 @@ export const notFound = (req, res, next) => {
  * Returns consistent format: { success: false, message, code }
  */
 export const errorHandler = (err, req, res, next) => {
-  let statusCode = err.statusCode || (res.statusCode >= 400 ? res.statusCode : 500);
+  let statusCode = err.statusCode || err.status || (res.statusCode >= 400 ? res.statusCode : 500);
   let message = err.message || 'Internal Server Error';
   let code = err.code || 'INTERNAL_ERROR';
+
+  if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Malformed JSON payload';
+    code = 'INVALID_JSON';
+  } else if (err.type === 'entity.too.large') {
+    statusCode = 413;
+    message = 'Request payload exceeds maximum allowed size';
+    code = 'PAYLOAD_TOO_LARGE';
+  }
 
   // Handle Mongoose disconnection / buffer timeout gracefully
   if (

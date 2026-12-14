@@ -432,7 +432,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             
             {/* Feedback Messages */}
             {error && (
-              <div className="p-3 bg-rose-50 border border-rose-200/80 rounded-xl text-xs text-rose-700 font-semibold space-y-2 animate-in fade-in">
+              <div data-testid="auth-error" className="p-3 bg-rose-50 border border-rose-200/80 rounded-xl text-xs text-rose-700 font-semibold space-y-2 animate-in fade-in">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
                   <span>{error}</span>
@@ -501,7 +501,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             )}
 
             {successMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold flex items-center gap-2 animate-in fade-in">
+              <div data-testid="auth-success" className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold flex items-center gap-2 animate-in fade-in">
                 <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
                 <span>{successMessage}</span>
               </div>
@@ -645,16 +645,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 {/* New Password */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    New Password * (Min. 6 characters)
+                    New Password * (Min. 8 chars: upper, lower, number &amp; special)
                   </label>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type={showNewPassword ? 'text' : 'password'}
                       required
+                      minLength={8}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="••••••••"
+                      placeholder="Min. 8 chars (A-Z, a-z, 0-9, symbol)"
                       className="w-full pl-10 pr-10 py-2.5 bg-slate-100/80 border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                     />
                     <button
@@ -700,7 +701,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 <button
                   type="submit"
-                  disabled={loading || otpCode.length < 6 || newPassword.length < 6}
+                  disabled={loading || otpCode.length < 6 || newPassword.length < 8}
                   className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-sm shadow-blue-600/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
                 >
                   {loading ? (
@@ -813,7 +814,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           onValueChange={(val) => setRole(val as UserRole)}
                           options={[
                             { value: 'user', label: 'Project Promoter / Business Owner' },
-                            { value: 'ca', label: 'Chartered Accountant (CA)' },
                             { value: 'dpr_consultant', label: 'DPR Consultant' },
                             { value: 'prosync', label: 'ProSync Team Partner' },
                           ]}
@@ -822,7 +822,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </div>
                       <p className="text-[11px] text-slate-500 mt-1">
                         {role === 'user' && 'Access financial modeling, bank eligibility scorecards & loan tracking.'}
-                        {role === 'ca' && 'Perform CMA verification, audits & debt compliance review.'}
                         {role === 'dpr_consultant' && 'Prepare, review & upload Detailed Project Reports (DPR).'}
                         {role === 'prosync' && 'Access banking syndication desk, lender liaison & project pipelines.'}
                       </p>
@@ -830,9 +829,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        {role === 'ca'
-                          ? 'Full Name / CA Member Signatory *'
-                          : role === 'dpr_consultant'
+                        {role === 'dpr_consultant'
                           ? 'Consultant Name / Lead Engineer *'
                           : 'Full Name / Authorized Signatory *'}
                       </label>
@@ -844,9 +841,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           value={name}
                           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
                           placeholder={
-                            role === 'ca'
-                              ? 'e.g. CA Ramesh Chandra, FCA'
-                              : role === 'dpr_consultant'
+                            role === 'dpr_consultant'
                               ? 'e.g. Er. Suresh Varma'
                               : 'e.g. Ramesh Chandra'
                           }
@@ -858,9 +853,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          {role === 'ca'
-                            ? 'CA Firm / Practice Name'
-                            : role === 'dpr_consultant'
+                          {role === 'dpr_consultant'
                             ? 'Consultancy Firm Name'
                             : role === 'prosync'
                             ? 'Partner Organization'
@@ -873,9 +866,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             value={company}
                             onChange={(e) => setCompany(e.target.value)}
                             placeholder={
-                              role === 'ca'
-                                ? 'e.g. R. Chandra & Associates'
-                                : role === 'dpr_consultant'
+                              role === 'dpr_consultant'
                                 ? 'e.g. Apex Techno-Economic'
                                 : 'e.g. Apex Solar Infra Ltd'
                             }

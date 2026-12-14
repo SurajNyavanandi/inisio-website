@@ -29,6 +29,9 @@ const matchesPartnerAssignment = (assignedValue, requesterEmail, requesterName, 
   const val = String(assignedValue || '').trim().toLowerCase();
   if (!val) return false;
   const email = String(requesterEmail || '').trim().toLowerCase();
+  if (prefix === 'ca') {
+    return Boolean(email && (val === email || val === `ca:${email}`));
+  }
   const name = String(requesterName || '').trim().toLowerCase();
   if (email && (val === email || val === `${prefix}:${email}` || val.includes(email))) return true;
   if (name && name.length >= 2 && (val === name || val === `${prefix}:${name}`)) return true;
@@ -131,8 +134,10 @@ export const getProjects = async (filter = {}, userRole = 'admin', userId = null
     return [];
   }
 
-  const limit = Math.min(100, Math.max(1, parseInt(filter.limit || '100', 10)));
-  const page = Math.max(1, parseInt(filter.page || '1', 10));
+  const parsedLimit = parseInt(filter.limit, 10);
+  const parsedPage = parseInt(filter.page, 10);
+  const limit = Math.min(100, Math.max(1, Number.isFinite(parsedLimit) ? parsedLimit : 100));
+  const page = Math.max(1, Number.isFinite(parsedPage) ? parsedPage : 1);
   const skip = (page - 1) * limit;
   const isAdmin = ADMIN_PROJECT_ROLES.has(userRole);
 
@@ -146,7 +151,7 @@ export const getProjects = async (filter = {}, userRole = 'admin', userId = null
         if (userEmail) ownerOr.push({ email: { $regex: new RegExp(`^${escapeRegex(userEmail.trim())}$`, 'i') } });
 
         if (userRole === 'ca' && userEmail) {
-          ownerOr.push({ assignedCA: { $regex: new RegExp(escapeRegex(userEmail.trim()), 'i') } });
+          ownerOr.push({ assignedCA: { $regex: new RegExp(`^(?:ca:)?${escapeRegex(userEmail.trim())}$`, 'i') } });
         } else if ((userRole === 'dpr' || userRole === 'dpr_consultant') && userEmail) {
           ownerOr.push({ dprAssignedTo: { $regex: new RegExp(escapeRegex(userEmail.trim()), 'i') } });
         } else if ((userRole === 'prosync' || userRole === 'prosync_admin') && userEmail) {

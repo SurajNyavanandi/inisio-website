@@ -20,6 +20,7 @@ import {
 } from '../../utils/membershipStore';
 import { api } from '../../api/apiClient';
 import { loadRazorpayCheckoutScript, isUsableRazorpayKey } from '../../utils/razorpayCheckout';
+import { InvoiceReceiptModal } from './InvoiceReceiptModal';
 import { showToast } from './ui/Toast';
 
 interface MembershipPlansModalProps {
@@ -48,6 +49,7 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
   const [processingPlanId, setProcessingPlanId] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState('');
   const [activationReceipt, setActivationReceipt] = useState<any>(null);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [, setPlanSyncTick] = useState(0);
   const autoTriggeredRef = useRef<string | null>(null);
 
@@ -333,13 +335,29 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full min-h-11 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
-            >
-              Continue to Promoter Workspace
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowInvoiceModal(true)}
+                className="flex-1 min-h-11 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              >
+                View / Download Tax Invoice
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 min-h-11 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              >
+                Continue to Promoter Workspace
+              </button>
+            </div>
+            <InvoiceReceiptModal
+              invoice={activationReceipt}
+              isOpen={showInvoiceModal}
+              onClose={() => setShowInvoiceModal(false)}
+              fallbackName={currentUser?.name}
+              fallbackEmail={currentUser?.email}
+            />
           </div>
         ) : (
           /* Plan Selection Cards View */

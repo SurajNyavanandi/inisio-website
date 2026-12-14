@@ -125,7 +125,14 @@ async function request<T>(endpoint: string, options: RequestInit = {}, _retried 
     });
     clearTimeout(timeoutId);
 
-    if (response.status === 401 && !_retried && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/refresh')) {
+    if (
+      response.status === 401 &&
+      !_retried &&
+      !endpoint.includes('/auth/login') &&
+      !endpoint.includes('/auth/admin-login') &&
+      !endpoint.includes('/ca-admin/auth') &&
+      !endpoint.includes('/auth/refresh')
+    ) {
       const refreshedToken = await refreshAccessToken();
       if (refreshedToken) {
         return request<T>(endpoint, options, true);
@@ -193,6 +200,15 @@ export const api = {
       request<any>('/auth/logout', {
         method: 'POST',
       }),
+    logoutAll: () =>
+      request<any>('/auth/logout-all', {
+        method: 'POST',
+      }),
+    changePassword: (payload: { currentPassword: string; newPassword: string }) =>
+      request<any>('/auth/change-password', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
     register: (userData: { name: string; email: string; password?: string; role?: string; company?: string; phone?: string }) =>
       request<any>('/auth/register', {
         method: 'POST',
@@ -243,7 +259,29 @@ export const api = {
 
   // Users & Roles Management
   users: {
-    getAll: () => request<any[]>('/users'),
+    getAll: async (params?: { role?: string; status?: string; search?: string; page?: number; limit?: number }) => {
+      const query = new URLSearchParams();
+      if (params?.role) query.append('role', params.role);
+      if (params?.status) query.append('status', params.status);
+      if (params?.search) query.append('search', params.search);
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      const res = await request<any>(`/users${qs ? `?${qs}` : ''}`);
+      return Array.isArray(res) ? res : (res?.users || []);
+    },
+    listPaginated: (params?: { role?: string; status?: string; search?: string; page?: number; limit?: number }) => {
+      const query = new URLSearchParams();
+      if (params?.role) query.append('role', params.role);
+      if (params?.status) query.append('status', params.status);
+      if (params?.search) query.append('search', params.search);
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      return request<{ users: any[]; total: number; page: number; limit: number; totalPages: number }>(
+        `/users${qs ? `?${qs}` : ''}`
+      );
+    },
     getById: (id: string) => request<any>(`/users/${id}`),
     updateRole: (id: string, role: string) =>
       request<any>(`/users/${id}/role`, {
@@ -282,7 +320,7 @@ export const api = {
         method: 'PUT',
         body: JSON.stringify(updates),
       }),
-    assign: (id: string, assignment: { dprAssignedTo?: string; consultationAssignedTo?: string }) =>
+    assign: (id: string, assignment: { assignedCA?: string; dprAssignedTo?: string; consultationAssignedTo?: string; assignedBank?: string }) =>
       request<any>(`/leads/${id}/assignment`, {
         method: 'PUT',
         body: JSON.stringify(assignment),
@@ -383,6 +421,8 @@ export const api = {
         body: JSON.stringify(data),
       }),
     getHistory: () => request<any[]>('/payments/history'),
+    getHistoryForEmail: (email: string) =>
+      request<any[]>(`/payments/history?email=${encodeURIComponent(email)}`),
     getOrderStatus: (orderId: string) => request<any>(`/payments/order-status/${encodeURIComponent(orderId)}`),
   },
 
@@ -569,7 +609,34 @@ export const api = {
         body: JSON.stringify(credentials),
       }),
     getReports: () => request<any>('/ca-admin/reports'),
-    getProfiles: () => request<any[]>('/ca-admin/profiles'),
+    getProfiles: async (params?: { sourceTag?: string; status?: string; search?: string; page?: number; limit?: number }) => {
+      const query = new URLSearchParams();
+      if (params?.sourceTag) query.append('sourceTag', params.sourceTag);
+      if (params?.status) query.append('status', params.status);
+      if (params?.search) query.append('search', params.search);
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      const res = await request<any>(`/ca-admin/profiles${qs ? `?${qs}` : ''}`);
+      return Array.isArray(res) ? res : (res?.profiles || []);
+    },
+    getProfilesPaginated: (params?: { sourceTag?: string; status?: string; search?: string; page?: number; limit?: number }) => {
+      const query = new URLSearchParams();
+      if (params?.sourceTag) query.append('sourceTag', params.sourceTag);
+      if (params?.status) query.append('status', params.status);
+      if (params?.search) query.append('search', params.search);
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      return request<{ profiles: any[]; total: number; page: number; limit: number; totalPages: number }>(
+        `/ca-admin/profiles${qs ? `?${qs}` : ''}`
+      );
+    },
+    updateProfile: (profileId: string, payload: any) =>
+      request<any>(`/ca-admin/profiles/${profileId}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
     createProfile: (payload: any) =>
       request<any>('/ca-admin/profiles', {
         method: 'POST',

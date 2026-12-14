@@ -64,7 +64,7 @@ export const getIntroductions = async (req, res, next) => {
 
 export const updateIntroductionTrackingStatus = async (req, res, next) => {
   try {
-    const item = await introductionService.updateIntroductionStatus(req.params.id, req.body);
+    const item = await introductionService.updateIntroductionStatus(req.params.id, req.body, req.user);
     return sendSuccess(res, item, 'Introduction tracking status updated');
   } catch (error) {
     next(error);

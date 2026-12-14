@@ -164,9 +164,13 @@ export default function App() {
     return () => window.removeEventListener('inisio_membership_updated', handleMembershipUpdated);
   }, []);
 
-  // Handle #admin / ?admin / URL password-reset or CA-claim links and anchor scrolling
+  // Handle #admin / #ca-login / ?admin / URL password-reset or CA-claim links and anchor scrolling
   useEffect(() => {
     const path = location.pathname;
+    if (location.hash === '#ca-login') {
+      navigate('/ca-dashboard', { replace: true });
+      return;
+    }
     if (location.hash === '#admin' || location.search.includes('admin') || path === '/admin' || path === '/admin-panel') {
       setIsAdminPanelOpen(true);
     }
@@ -180,7 +184,7 @@ export default function App() {
     } else if (path !== '/') {
       setActiveHomeSection('');
     }
-  }, [location.pathname, location.hash, location.search]);
+  }, [location.pathname, location.hash, location.search, navigate]);
 
   useEffect(() => {
     try {

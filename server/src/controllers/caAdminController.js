@@ -11,6 +11,7 @@ import {
   checkDuplicateCa,
   createPendingCaProfile,
   getCaProfiles,
+  updateCaProfileById,
   dispatchClaimInvitation,
   verifyClaimToken,
   activateCaProfile,
@@ -18,16 +19,18 @@ import {
 } from '../utils/caProfileStore.js';
 import {
   claimInvitationTemplate,
-  updateClaimInvitationTemplate,
+  getClaimInvitationTemplate,
+  saveClaimInvitationTemplate,
 } from '../templates/claimInvitationEmail.js';
 import {
   activationConfirmationTemplate,
-  updateActivationConfirmationTemplate,
+  getActivationConfirmationTemplate,
+  saveActivationConfirmationTemplate,
 } from '../templates/activationConfirmationEmail.js';
 
 export const authenticateCaAdmin = async (req, res, next) => {
   try {
-    const { user, refreshToken } = await authenticateCaAdminUser(req.body || {});
+    const { user, refreshToken } = await authenticateCaAdminUser({ ...(req.body || {}), req });
     if (refreshToken) {
       res.cookie('inisio_refresh_token', refreshToken, getRefreshCookieOptions());
     }
@@ -64,7 +67,10 @@ export const getCaAdminLeads = async (req, res, next) => {
 
 export const getNearestConsultants = async (req, res, next) => {
   try {
-    const result = await findNearestOnboardedConsultants(req.query);
+    const result = await findNearestOnboardedConsultants({
+      ...req.query,
+      isAuthenticated: Boolean(req.user),
+    });
     return sendSuccess(res, result);
   } catch (error) {
     next(error);
@@ -101,9 +107,18 @@ export const createProfile = async (req, res, next) => {
 
 export const getProfiles = async (req, res, next) => {
   try {
-    const { sourceTag, status, search } = req.query;
-    const profiles = await getCaProfiles({ sourceTag, status, search });
+    const { sourceTag, status, search, page, limit } = req.query;
+    const profiles = await getCaProfiles({ sourceTag, status, search, page, limit });
     return sendSuccess(res, profiles);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateProfile = async (req, res, next) => {
+  try {
+    const updated = await updateCaProfileById(req.params.id, req.body, req.user);
+    return sendSuccess(res, updated, 'CA profile updated successfully');
   } catch (error) {
     next(error);
   }
@@ -140,7 +155,11 @@ export const verifyClaim = async (req, res, next) => {
 export const activateProfile = async (req, res, next) => {
   try {
     const result = await activateCaProfile(req.body);
-    return sendSuccess(res, result, result.message);
+    const { refreshToken, ...safeResult } = result || {};
+    if (refreshToken) {
+      res.cookie('inisio_refresh_token', refreshToken, getRefreshCookieOptions());
+    }
+    return sendSuccess(res, safeResult, safeResult.message);
   } catch (error) {
     next(error);
   }
@@ -157,9 +176,13 @@ export const getReports = async (req, res, next) => {
 
 export const getEmailTemplates = async (req, res, next) => {
   try {
+    const [claimInvitation, activationConfirmation] = await Promise.all([
+      getClaimInvitationTemplate(),
+      getActivationConfirmationTemplate(),
+    ]);
     return sendSuccess(res, {
-      claimInvitation: claimInvitationTemplate,
-      activationConfirmation: activationConfirmationTemplate,
+      claimInvitation: claimInvitation || claimInvitationTemplate,
+      activationConfirmation: activationConfirmation || activationConfirmationTemplate,
     });
   } catch (error) {
     next(error);
@@ -169,13 +192,14 @@ export const getEmailTemplates = async (req, res, next) => {
 export const updateEmailTemplate = async (req, res, next) => {
   try {
     const { type } = req.params;
-    const { subject, html } = req.body;
+    const { subject, html, text } = req.body;
+    const updatedBy = req.user?.email || '';
     if (type === 'claim-invitation') {
-      const updated = updateClaimInvitationTemplate({ subject, html });
+      const updated = await saveClaimInvitationTemplate({ subject, html, text, updatedBy });
       return sendSuccess(res, updated, 'Claim invitation template updated successfully');
     }
     if (type === 'activation-confirmation') {
-      const updated = updateActivationConfirmationTemplate({ subject, html });
+      const updated = await saveActivationConfirmationTemplate({ subject, html, text, updatedBy });
       return sendSuccess(res, updated, 'Activation confirmation template updated successfully');
     }
     return sendError(res, 'Unknown template type', 400);
@@ -193,6 +217,7 @@ export default {
   checkDuplicate,
   createProfile,
   getProfiles,
+  updateProfile,
   sendClaimInvitation,
   verifyClaim,
   activateProfile,

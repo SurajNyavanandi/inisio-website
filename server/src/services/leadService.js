@@ -130,14 +130,17 @@ const notifyDprMilestoneIfNeeded = (previous = {}, updated = {}) => {
 const isAssignedToTeamMember = (assignment, requester, team) => {
   const assigned = String(assignment || '').trim().toLowerCase();
   if (!assigned) return false;
+  if (team === 'ca') {
+    const email = String(requester?.email || '').trim().toLowerCase();
+    return Boolean(email && (assigned === email || assigned === `ca:${email}`));
+  }
   const identities = [requester?.email, requester?.name]
     .map((value) => String(value || '').trim().toLowerCase())
     .filter(Boolean);
   return (
     identities.includes(assigned) ||
     assigned === team ||
-    assigned.startsWith(`${team}:`) ||
-    (team === 'ca' && assigned.startsWith('ca '))
+    assigned.startsWith(`${team}:`)
   );
 };
 
@@ -258,10 +261,10 @@ export const getAllLeads = async (query = {}, requester = null) => {
           projAndClauses.push({ $or: ownerOr });
         }
       } else if (!isAdmin && requester?.role === 'ca') {
+        const cleanCaEmail = requester.email ? escapeRegex(requester.email.trim()) : '';
+        if (!cleanCaEmail) return [];
         const patterns = [
-          /^ca(:|\s|$)/i,
-          ...(requester.email ? [new RegExp(`^${escapeRegex(requester.email.trim())}$`, 'i')] : []),
-          ...(requester.name ? [new RegExp(`^${escapeRegex(requester.name.trim())}$`, 'i')] : []),
+          new RegExp(`^(?:ca:)?${cleanCaEmail}$`, 'i'),
         ];
         andClauses.push({ assignedCA: { $in: patterns } });
         projAndClauses.push({ assignedCA: { $in: patterns } });
@@ -851,7 +854,17 @@ export const updateLead = async (id, rawUpdates, requester = null) => {
   throw error;
 };
 
-export const assignLead = async (id, { dprAssignedTo, consultationAssignedTo }, requester) => {
+const applyLeadAssignments = (target, { assignedCA, dprAssignedTo, consultationAssignedTo, assignedBank }, { isLeadRecord = true } = {}) => {
+  if (assignedCA !== undefined) target.assignedCA = assignedCA;
+  if (dprAssignedTo !== undefined) target.dprAssignedTo = dprAssignedTo;
+  if (consultationAssignedTo !== undefined) {
+    target.consultationAssignedTo = consultationAssignedTo;
+    if (isLeadRecord && consultationAssignedTo) target.consultationStatus = 'New';
+  }
+  if (assignedBank !== undefined) target.assignedBank = assignedBank;
+};
+
+export const assignLead = async (id, { assignedCA, dprAssignedTo, consultationAssignedTo, assignedBank }, requester) => {
   if (requester?.role === 'superadmin') {
     const error = new Error('Super Admin has view-only permissions. Team assignment requires an Admin account.');
     error.statusCode = 403;
@@ -862,6 +875,8 @@ export const assignLead = async (id, { dprAssignedTo, consultationAssignedTo }, 
     error.statusCode = 403;
     throw error;
   }
+
+  const assignmentPayload = { assignedCA, dprAssignedTo, consultationAssignedTo, assignedBank };
 
   if (isDBConnected()) {
     const lead = await Lead.findById(id).catch(() => null);
@@ -874,11 +889,7 @@ export const assignLead = async (id, { dprAssignedTo, consultationAssignedTo }, 
         fullName: lead.fullName,
         projectName: lead.projectName,
       };
-      if (dprAssignedTo !== undefined) lead.dprAssignedTo = dprAssignedTo;
-      if (consultationAssignedTo !== undefined) {
-        lead.consultationAssignedTo = consultationAssignedTo;
-        if (consultationAssignedTo) lead.consultationStatus = 'New';
-      }
+      applyLeadAssignments(lead, assignmentPayload, { isLeadRecord: true });
       lead.assignedAt = new Date().toISOString();
       const savedLead = await lead.save();
       notifyDprMilestoneIfNeeded(prevSnap, savedLead);
@@ -888,8 +899,7 @@ export const assignLead = async (id, { dprAssignedTo, consultationAssignedTo }, 
     const proj = await Project.findById(id).catch(() => null);
     if (proj) {
       const prevSnap = mapProjectToLead(proj.toObject());
-      if (dprAssignedTo !== undefined) proj.dprAssignedTo = dprAssignedTo;
-      if (consultationAssignedTo !== undefined) proj.consultationAssignedTo = consultationAssignedTo;
+      applyLeadAssignments(proj, assignmentPayload, { isLeadRecord: false });
       const saved = await proj.save();
       const mappedSaved = mapProjectToLead(saved.toObject());
       notifyDprMilestoneIfNeeded(prevSnap, mappedSaved);
@@ -900,11 +910,7 @@ export const assignLead = async (id, { dprAssignedTo, consultationAssignedTo }, 
   const idx = memoryLeads.findIndex((l) => String(l._id) === String(id) || String(l.id) === String(id));
   if (idx !== -1) {
     const prevSnap = { ...memoryLeads[idx] };
-    if (dprAssignedTo !== undefined) memoryLeads[idx].dprAssignedTo = dprAssignedTo;
-    if (consultationAssignedTo !== undefined) {
-      memoryLeads[idx].consultationAssignedTo = consultationAssignedTo;
-      if (consultationAssignedTo) memoryLeads[idx].consultationStatus = 'New';
-    }
+    applyLeadAssignments(memoryLeads[idx], assignmentPayload, { isLeadRecord: true });
     memoryLeads[idx].assignedAt = new Date().toISOString();
     memoryLeads[idx].updatedAt = new Date();
     notifyDprMilestoneIfNeeded(prevSnap, memoryLeads[idx]);
@@ -915,8 +921,7 @@ export const assignLead = async (id, { dprAssignedTo, consultationAssignedTo }, 
   const projIdx = memProjects.findIndex((p) => String(p._id) === String(id) || String(p.id) === String(id));
   if (projIdx !== -1) {
     const prevSnap = mapProjectToLead(memProjects[projIdx]);
-    if (dprAssignedTo !== undefined) memProjects[projIdx].dprAssignedTo = dprAssignedTo;
-    if (consultationAssignedTo !== undefined) memProjects[projIdx].consultationAssignedTo = consultationAssignedTo;
+    applyLeadAssignments(memProjects[projIdx], assignmentPayload, { isLeadRecord: false });
     memProjects[projIdx].updatedAt = new Date();
     const mappedSaved = mapProjectToLead(memProjects[projIdx]);
     notifyDprMilestoneIfNeeded(prevSnap, mappedSaved);

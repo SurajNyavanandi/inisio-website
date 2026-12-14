@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CheckCircle2, ShieldCheck, Lock, Building2, User, Phone, MapPin, AlertCircle, ArrowRight, Loader2, X } from 'lucide-react';
 import { AuthUser } from '../../types';
 import api from '../../api/apiClient';
+import { validateStrongPassword } from '../../utils/validation';
 
 interface CaActivationModalProps {
   token: string;
@@ -69,8 +70,9 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
     e.preventDefault();
     setError('');
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    const pwCheck = validateStrongPassword(password);
+    if (!pwCheck.isValid) {
+      setError(pwCheck.error || 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.');
       return;
     }
     if (password !== confirmPassword) {
@@ -80,7 +82,7 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
 
     setSubmitting(true);
     try {
-      await api.caAdmin.activateProfile({
+      const activated = await api.caAdmin.activateProfile({
         token,
         password,
         name,
@@ -89,28 +91,27 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
         city,
       });
 
+      const sessionUser = activated?.user || activated?.profile || {};
+      const authToken = activated?.token || sessionUser?.token || '';
       setSuccess(true);
-      const loginData = await api.auth.login({ email: profileData.email, password });
 
-      if (loginData) {
-        const authUser: AuthUser = {
-          email: loginData.email,
-          role: loginData.role || 'ca',
-          name: loginData.name || name,
-          company: loginData.company || firmName,
-          phone: loginData.phone || phone,
-          token: loginData.token,
-        };
-        if (loginData.token) {
-          localStorage.setItem('inisio_auth_token', loginData.token);
-        }
-        localStorage.setItem('inisio_active_user', JSON.stringify(authUser));
-
-        setTimeout(() => {
-          onActivationSuccess(authUser);
-          onClose();
-        }, 1200);
+      const authUser: AuthUser = {
+        email: sessionUser.email || profileData?.email || '',
+        role: sessionUser.role || 'ca',
+        name: sessionUser.name || name,
+        company: sessionUser.company || firmName,
+        phone: sessionUser.phone || phone,
+        token: authToken,
+      };
+      if (authToken) {
+        localStorage.setItem('inisio_auth_token', authToken);
       }
+      localStorage.setItem('inisio_active_user', JSON.stringify(authUser));
+
+      setTimeout(() => {
+        onActivationSuccess(authUser);
+        onClose();
+      }, 1200);
     } catch (err: any) {
       setError(err.message || 'Activation failed. Please try again later.');
     } finally {
@@ -127,7 +128,7 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-3 top-3 sm:right-5 sm:top-5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="absolute right-3 top-3 sm:right-5 sm:top-5 min-w-10 min-h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
@@ -248,13 +249,16 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
 
               <div className="pt-2 border-t border-slate-100 space-y-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-700">Create Password (min 6 characters)</label>
+                  <label className="text-[11px] font-bold text-slate-700">
+                    Create Password (Min. 8 chars: upper, lower, number, special)
+                  </label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                     <input
                       type="password"
                       required
-                      placeholder="••••••••"
+                      minLength={8}
+                      placeholder="Min. 8 chars (A-Z, a-z, 0-9, symbol)"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
@@ -281,7 +285,7 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[44px] py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full min-h-11 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {submitting ? (
                   <>

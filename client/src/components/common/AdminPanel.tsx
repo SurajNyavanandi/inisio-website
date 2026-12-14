@@ -35,6 +35,7 @@ import {
   VisitorSessionRecord
 } from '../../utils/visitorStore';
 import { api, getAuthToken } from '../../api/apiClient';
+import { validateStrongPassword } from '../../utils/validation';
 import {
   fetchLeadsFromDatabaseStrict,
   LeadRecord
@@ -43,6 +44,7 @@ import { UISelect } from './ui/Select';
 import { useToast } from './ui/Toast';
 import { maskEmail, maskEmailsInText } from '../../utils/privacyMask';
 import { PdfPreviewModal, PdfPreviewState } from './PdfPreviewModal';
+import { AdminCaManagementView } from './AdminCaManagementView';
 import { DashboardLayout, DashboardNavItem } from '../layout/DashboardLayout';
 import {
   DASHBOARD_TABLE,
@@ -276,7 +278,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
   }, [resendCooldown]);
 
   // Active Navigation: Overview, Projects, DPR Requests, Consultations, Visitors
-  const [activeTab, setActiveTab] = useState<'overview' | 'projects' | 'dpr' | 'consultations' | 'visitors'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'projects' | 'dpr' | 'consultations' | 'visitors' | 'ca-management'>('overview');
 
   // Data Loading / Error State
   const [dataLoading, setDataLoading] = useState(false);
@@ -684,8 +686,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
       setAuthError('Please enter the 6-digit code sent to your Gmail.');
       return;
     }
-    if (!newPassword || newPassword.length < 6) {
-      setAuthError('New password must be at least 6 characters.');
+    const pwCheck = validateStrongPassword(newPassword);
+    if (!pwCheck.isValid) {
+      setAuthError(pwCheck.error || 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -1089,6 +1092,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
     { id: 'dpr', label: 'DPR Requests', mobileLabel: 'DPR', icon: FileText, count: dprRequests.length },
     { id: 'consultations', label: 'Consultations', mobileLabel: 'Consults', icon: PhoneCall, count: consultations.length },
     { id: 'visitors', label: 'Visitors', mobileLabel: 'Visitors', icon: Globe, count: visitors.length },
+    { id: 'ca-management', label: 'CA Management', mobileLabel: 'CA Network', icon: Users },
   ];
 
   const pageTitleMap: Record<typeof activeTab, string> = {
@@ -1097,6 +1101,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
     dpr: 'DPR Requests',
     consultations: 'Consultations',
     visitors: 'Visitor Tracking',
+    'ca-management': 'CA Network Management',
   };
 
   return (
@@ -2618,6 +2623,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
                 </>
               )}
             </DashboardCard>
+          )}
+
+          {/* 6. CA Management */}
+          {activeTab === 'ca-management' && (
+            <AdminCaManagementView
+              isReadOnly={!canEdit}
+              leads={Object.values(rawLeadsById)}
+              onLeadsUpdated={loadAllAdminData}
+            />
           )}
         </DashboardLayout>
       )}

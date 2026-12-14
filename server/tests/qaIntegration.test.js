@@ -498,3 +498,145 @@ test('15. D4 & D5 & D6: CA 6m->3m blocked, CA State->City 12m blocked, CA 6m->6m
   const renewOrder = await createOrder({ itemType: 'membership', planId: 'ca_city_6m', userEmail: caExpiring2d.email, consentAccepted: true });
   assert.ok(renewOrder.orderId);
 });
+
+test('16. CA-02: Non-membership create-order with client amount returns 400; membership uses server pricing [MongoDB]', async () => {
+  const user = await createTestUser();
+  const token = generateToken({ id: user._id, email: user.email, role: 'user', tokenVersion: 0 });
+
+  const nonMemberRes = await fetch(`${baseUrl}/api/payments/create-order`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      amount: 1,
+      currency: 'INR',
+      itemType: 'consultation',
+      consentAccepted: true,
+    }),
+  });
+  assert.equal(nonMemberRes.status, 400);
+
+  const memberRes = await fetch(`${baseUrl}/api/payments/create-order`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      amount: 1,
+      currency: 'INR',
+      itemType: 'membership',
+      planId: 'ca_city_3m',
+      consentAccepted: true,
+    }),
+  });
+  assert.equal(memberRes.status, 201);
+  const memberBody = await memberRes.json();
+  assert.equal(memberBody.data.amount, 999900);
+});
+
+test('17. CA-07: CA refund restores ca_founding_free & clears membershipExpiresAt; replay returns stored grantedExpiresAt; promoter refund reverts to free_plan [MongoDB]', async () => {
+  // 1. CA purchase -> verify -> replay returns exact grantedExpiresAt -> refund restores ca_founding_free & clears expiry
+  const caUser = await createTestUser({
+    role: 'ca',
+    membershipPlanId: 'ca_founding_free',
+    membershipTier: 'Founding CA Offer (Free Plan)',
+  });
+  const caToken = generateToken({ id: caUser._id, email: caUser.email, role: 'ca', tokenVersion: 0 });
+  const caOrder = await createOrder({ itemType: 'membership', planId: 'ca_city_6m', userEmail: caUser.email, consentAccepted: true });
+  const caPayId = `pay_ca7_${Date.now()}`;
+  const caSig = signRazorpay(caOrder.orderId, caPayId);
+
+  const verify1 = await fetch(`${baseUrl}/api/payments/verify-signature`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${caToken}` },
+    body: JSON.stringify({ razorpay_order_id: caOrder.orderId, razorpay_payment_id: caPayId, razorpay_signature: caSig }),
+  });
+  assert.equal(verify1.status, 200);
+  const v1Body = await verify1.json();
+  const storedPayment = await Payment.findOne({ orderId: caOrder.orderId }).lean();
+  assert.ok(storedPayment.grantedExpiresAt);
+  assert.equal(new Date(v1Body.data.expiresAt).getTime(), new Date(storedPayment.grantedExpiresAt).getTime());
+
+  // Shift updatedAt/clock expectation conceptually: replay must still return exact storedPayment.grantedExpiresAt
+  await new Promise((r) => setTimeout(r, 30));
+  const verifyReplay = await fetch(`${baseUrl}/api/payments/verify-signature`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${caToken}` },
+    body: JSON.stringify({ razorpay_order_id: caOrder.orderId, razorpay_payment_id: caPayId, razorpay_signature: caSig }),
+  });
+  assert.equal(verifyReplay.status, 200);
+  const replayBody = await verifyReplay.json();
+  assert.equal(new Date(replayBody.data.expiresAt).getTime(), new Date(storedPayment.grantedExpiresAt).getTime());
+
+  // CA refund restores ca_founding_free and clears membershipExpiresAt
+  const caRefundPayload = JSON.stringify({
+    event: 'payment.refunded',
+    payload: { payment: { entity: { id: caPayId, order_id: caOrder.orderId, email: caUser.email } } },
+  });
+  const caRefRes = await fetch(`${baseUrl}/api/payments/webhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': signWebhook(caRefundPayload) },
+    body: caRefundPayload,
+  });
+  assert.equal(caRefRes.status, 200);
+  const caAfterRefund = await User.findById(caUser._id).lean();
+  assert.equal(caAfterRefund.membershipPlanId, 'ca_founding_free');
+  assert.equal(caAfterRefund.membershipStatus, 'Expired');
+  assert.equal(caAfterRefund.membershipExpiresAt, null);
+
+  // 2. Non-CA (promoter) refund still reverts to free_plan and clears membershipExpiresAt
+  const promoUser = await createTestUser({ role: 'user' });
+  const promoOrder = await createOrder({ itemType: 'membership', planId: 'promoter_plus', userEmail: promoUser.email, consentAccepted: true });
+  const promoPayId = `pay_pr7_${Date.now()}`;
+  const promoCapPayload = JSON.stringify({
+    event: 'payment.captured',
+    payload: { payment: { entity: { id: promoPayId, order_id: promoOrder.orderId, email: promoUser.email, notes: { planId: 'promoter_plus', userEmail: promoUser.email } } } },
+  });
+  await fetch(`${baseUrl}/api/payments/webhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': signWebhook(promoCapPayload) },
+    body: promoCapPayload,
+  });
+  const promoRefPayload = JSON.stringify({
+    event: 'payment.refunded',
+    payload: { payment: { entity: { id: promoPayId, order_id: promoOrder.orderId, email: promoUser.email } } },
+  });
+  await fetch(`${baseUrl}/api/payments/webhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': signWebhook(promoRefPayload) },
+    body: promoRefPayload,
+  });
+  const promoAfter = await User.findById(promoUser._id).lean();
+  assert.equal(promoAfter.membershipPlanId, 'free_plan');
+  assert.equal(promoAfter.membershipStatus, 'Expired');
+  assert.equal(promoAfter.membershipExpiresAt, null);
+});
+
+test('18. CA-06: Order-status endpoint exposes GST & expiry for dropped verification recovery; CaMembershipModal locks Pay button while open [MongoDB]', async () => {
+  const caUser = await createTestUser({ role: 'ca' });
+  const caToken = generateToken({ id: caUser._id, email: caUser.email, role: 'ca', tokenVersion: 0 });
+  const order = await createOrder({ itemType: 'membership', planId: 'ca_city_3m', userEmail: caUser.email, consentAccepted: true });
+  const payId = `pay_rec6_${Date.now()}`;
+
+  const whPayload = JSON.stringify({
+    event: 'payment.captured',
+    payload: { payment: { entity: { id: payId, order_id: order.orderId, email: caUser.email, notes: { planId: 'ca_city_3m', userEmail: caUser.email } } } },
+  });
+  await fetch(`${baseUrl}/api/payments/webhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': signWebhook(whPayload) },
+    body: whPayload,
+  });
+
+  const statusRes = await fetch(`${baseUrl}/api/payments/order-status/${encodeURIComponent(order.orderId)}`, {
+    headers: { Authorization: `Bearer ${caToken}` },
+  });
+  assert.equal(statusRes.status, 200);
+  const statusJson = await statusRes.json();
+  assert.equal(statusJson.data.status, 'captured');
+  assert.ok(statusJson.data.gstAmount > 0);
+  assert.ok(statusJson.data.grantedExpiresAt);
+
+  const modalSrc = fs.readFileSync(path.resolve(process.cwd(), 'client/src/components/common/CaMembershipModal.tsx'), 'utf8');
+  assert.ok(modalSrc.includes('if (!checkoutModalOpen)'));
+  assert.ok(modalSrc.includes('api.payments.getOrderStatus'));
+  assert.ok(modalSrc.includes('ondismiss'));
+  assert.ok(modalSrc.includes("rzp.on('payment.failed'"));
+});
