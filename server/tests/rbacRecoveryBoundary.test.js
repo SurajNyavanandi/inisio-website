@@ -1966,3 +1966,134 @@ test('CA-05-REMOVE: Public CA self-signup rejected on /api/auth/register and reg
   const authModalSrc = fs.readFileSync(path.resolve(process.cwd(), 'client/src/components/common/AuthModal.tsx'), 'utf8');
   assert.ok(!authModalSrc.includes("value: 'ca'"), 'AuthModal signup must not expose public Chartered Accountant role option');
 });
+
+test('ADMIN-DEFAULT-PASSWORD: Allowlisted admins accept password26@gmail.com & custom reset passwords; non-admins rejected', async () => {
+  const DEFAULT_PW = 'password26@gmail.com';
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const superAdminEmail = process.env.SUPER_ADMIN_EMAIL;
+  const caAdminEmail = process.env.CA_ADMIN;
+
+  // Clean slate for admin/superadmin/ca_admin to verify fresh login with default password too
+  if (usingDb && isDBConnected()) {
+    await User.deleteMany({ email: { $in: [adminEmail, superAdminEmail, caAdminEmail] } });
+  }
+  createdEmails.push(adminEmail, superAdminEmail, caAdminEmail);
+
+  // 1. Allowlisted admin, superadmin, and ca_admin can all log in with password26@gmail.com
+  const adminRes = await apiFetch('/api/auth/admin-login', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: adminEmail, password: DEFAULT_PW },
+  });
+  assert.equal(adminRes.status, 200);
+  assert.equal(adminRes.json?.data?.role, 'admin');
+  assert.ok(adminRes.json?.data?.token);
+  assert.match(adminRes.headers.get('set-cookie') || '', /inisio_refresh_token=/);
+
+  const superRes = await apiFetch('/api/auth/admin-login', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: superAdminEmail, password: DEFAULT_PW },
+  });
+  assert.equal(superRes.status, 200);
+  assert.equal(superRes.json?.data?.role, 'superadmin');
+  assert.ok(superRes.json?.data?.token);
+  assert.match(superRes.headers.get('set-cookie') || '', /inisio_refresh_token=/);
+
+  const caAdminRes = await apiFetch('/api/ca-admin/auth', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: caAdminEmail, password: DEFAULT_PW },
+  });
+  assert.equal(caAdminRes.status, 200);
+  assert.equal(caAdminRes.json?.data?.role, 'ca_admin');
+  assert.ok(caAdminRes.json?.data?.token);
+  assert.match(caAdminRes.headers.get('set-cookie') || '', /inisio_refresh_token=/);
+
+  // Also works via standard /api/auth/login for allowlisted admin email
+  const homeLoginAdmin = await apiFetch('/api/auth/login', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: adminEmail, password: DEFAULT_PW },
+  });
+  assert.equal(homeLoginAdmin.status, 200);
+  assert.equal(homeLoginAdmin.json?.data?.role, 'admin');
+
+  // Verify loginCount & lastLogin updated
+  if (usingDb && isDBConnected()) {
+    const adminDoc = await User.findOne({ email: adminEmail }).lean();
+    assert.ok((adminDoc?.loginCount || 0) >= 2);
+    assert.ok(adminDoc?.lastLogin?.timestamp);
+  }
+
+  // 2. Non-admin users (user, ca) and non-allowlisted emails are rejected if they try password26@gmail.com
+  const regularUser = await createRoleUser('user');
+  const regularCa = await createRoleUser('ca');
+
+  for (const acct of [regularUser, regularCa]) {
+    const rejRes = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      ip: nextTestIp(),
+      body: { email: acct.email, password: DEFAULT_PW },
+    });
+    assert.equal(rejRes.status, 401);
+  }
+
+  const nonAllowAdmin = await apiFetch('/api/auth/admin-login', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: 'stranger.not.admin@gmail.com', password: DEFAULT_PW },
+  });
+  assert.equal(nonAllowAdmin.status, 403);
+
+  const nonAllowCaAdmin = await apiFetch('/api/ca-admin/auth', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: 'stranger.not.caadmin@gmail.com', password: DEFAULT_PW },
+  });
+  assert.equal(nonAllowCaAdmin.status, 403);
+
+  // 3. Admin can set/reset custom password via OTP, and BOTH custom password & password26@gmail.com work
+  const customOtp = generateOtp();
+  if (usingDb && isDBConnected()) {
+    await User.findOneAndUpdate(
+      { email: adminEmail },
+      {
+        $set: {
+          resetPasswordOtp: hashOtpCode(customOtp),
+          resetPasswordExpires: new Date(Date.now() + 15 * 60 * 1000),
+          otpAttempts: 0,
+        },
+      }
+    );
+  } else {
+    const mem = getMemoryUsers().find((u) => u.email.toLowerCase() === adminEmail);
+    mem.resetPasswordOtp = hashOtpCode(customOtp);
+    mem.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+    mem.otpAttempts = 0;
+  }
+
+  const customPw = 'CustomAdmin@2026';
+  const resetRes = await apiFetch('/api/auth/reset-password', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: adminEmail, otp: customOtp, newPassword: customPw },
+  });
+  assert.equal(resetRes.status, 200);
+
+  const customLoginRes = await apiFetch('/api/auth/admin-login', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: adminEmail, password: customPw },
+  });
+  assert.equal(customLoginRes.status, 200);
+  assert.ok(customLoginRes.json?.data?.token);
+
+  const defaultAfterResetRes = await apiFetch('/api/auth/admin-login', {
+    method: 'POST',
+    ip: nextTestIp(),
+    body: { email: adminEmail, password: DEFAULT_PW },
+  });
+  assert.equal(defaultAfterResetRes.status, 200);
+  assert.ok(defaultAfterResetRes.json?.data?.token);
+});

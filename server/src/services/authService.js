@@ -1384,6 +1384,11 @@ export const adminLogin = async ({ email, password, req }) => {
         error.statusCode = 403;
         throw error;
       }
+      if (user && ['suspended', 'inactive', 'blocked'].includes(String(user.status || '').toLowerCase())) {
+        const error = new Error('Access Denied: This administrator account has been suspended or blocked.');
+        error.statusCode = 403;
+        throw error;
+      }
 
       if (!user) {
         if (!isTestPassword) {
@@ -1466,6 +1471,11 @@ export const adminLogin = async ({ email, password, req }) => {
     const error = new Error(
       'Access Denied: This email is registered as a standard user/portal account and cannot be used for Admin Panel access.'
     );
+    error.statusCode = 403;
+    throw error;
+  }
+  if (memUser && ['suspended', 'inactive', 'blocked'].includes(String(memUser.status || '').toLowerCase())) {
+    const error = new Error('Access Denied: This administrator account has been suspended or blocked.');
     error.statusCode = 403;
     throw error;
   }
