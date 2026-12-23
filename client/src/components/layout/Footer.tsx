@@ -44,9 +44,9 @@ export const Footer: React.FC<FooterProps> = ({
               aria-label="Inisio Capital Home"
               className="inline-flex items-center gap-2.5 cursor-pointer text-left focus:outline-none group"
             >
-              <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center shadow-xs overflow-hidden p-0.5 shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-xs overflow-hidden p-1 shrink-0">
                 <img
-                  src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-icon-256_scqanu.png"
+                  src="https://res.cloudinary.com/dfr0zghtc/image/upload/e_trim/v1798020686/inisio-icon-256_scqanu.png"
                   alt="Inisio Capital"
                   className="w-full h-full object-contain"
                 />

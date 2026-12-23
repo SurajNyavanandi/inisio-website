@@ -29,9 +29,28 @@
       }
     },
     {
-      "source": "/(.*)",
+      "source": "/assets/(.*)",
       "destination": {
         "service": "client"
+      }
+    },
+    {
+      "source": "/images/(.*)",
+      "destination": {
+        "service": "client"
+      }
+    },
+    {
+      "source": "/([^/]+\\.[a-zA-Z0-9]{1,8})",
+      "destination": {
+        "service": "client"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "client",
+        "path": "/index.html"
       }
     }
   ]

@@ -151,9 +151,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 justify-self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded-lg group"
             >
               <img
-                src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-logo-320px_nw0m6s.png"
+                src="https://res.cloudinary.com/dfr0zghtc/image/upload/e_trim/v1798020687/inisio-logo-480px_n586ic.png"
                 alt="Inisio"
-                className="h-8 sm:h-9 w-auto object-contain"
+                className="h-7 sm:h-8 w-auto object-contain"
               />
             </a>
 
