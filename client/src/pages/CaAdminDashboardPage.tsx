@@ -285,7 +285,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
 
     const clean = loginEmail.trim().toLowerCase();
     if (!isValidGmail(clean)) {
-      setLoginError('Please enter a valid @gmail.com address for CA Admin access.');
+      setLoginError('Please enter a valid @gmail.com address for Consultant Admin access.');
       return;
     }
     if (!validateCaAdminEmail(clean)) {
@@ -330,7 +330,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
 
     const clean = loginEmail.trim().toLowerCase();
     if (!isValidGmail(clean) || !validateCaAdminEmail(clean)) {
-      setLoginError('Access Denied: Only authorized CA Admin @gmail.com accounts can reset passwords here.');
+      setLoginError('Access Denied: Only authorized Consultant Admin @gmail.com accounts can reset passwords here.');
       return;
     }
 
@@ -344,7 +344,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
       setResendCooldown(30);
       setAuthView('reset');
     } catch (err: any) {
-      setLoginError(err?.message || 'Unable to send reset code. Please check your CA Admin Gmail.');
+      setLoginError(err?.message || 'Unable to send reset code. Please check your Consultant Admin Gmail.');
     } finally {
       setLoginLoading(false);
     }
@@ -561,7 +561,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
       });
       if (dupData?.duplicate) {
         setDuplicateWarning(
-          `Duplicate Warning: A CA profile with matching ${dupData.field} (${dupData.existingProfile?.name || cleanEmail || cleanPhone}) is already registered in the system.`
+          `Duplicate Warning: A Consultant profile with matching ${dupData.field} (${dupData.existingProfile?.name || cleanEmail || cleanPhone}) is already registered in the system.`
         );
       } else {
         setDuplicateWarning(null);
@@ -574,10 +574,10 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
   const getCardFieldErrors = (data = cardFormData) => {
     const errors: Record<string, string> = {};
 
-    const nameRes = validatePersonName(data.name, 'CA Full Name', true);
+    const nameRes = validatePersonName(data.name, 'Consultant Full Name', true);
     if (!nameRes.isValid && nameRes.error) errors.name = nameRes.error;
 
-    const firmRes = validateRequiredText(data.firmName, 'CA Firm Name', 100);
+    const firmRes = validateRequiredText(data.firmName, 'Consultant Firm Name', 100);
     if (!firmRes.isValid && firmRes.error) errors.firmName = firmRes.error;
 
     const emailRes = validateEmailAddress(data.email, true);
@@ -609,7 +609,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
   const handleCreatePendingProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isReadOnly) {
-      setProfileSubmitError('Super Admin has View-Only access and cannot create CA profiles.');
+      setProfileSubmitError('Super Admin has View-Only access and cannot create Consultant profiles.');
       return;
     }
     setCardSubmitted(true);
@@ -631,7 +631,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
 
     const errors = getCardFieldErrors(trimmedData);
     if (Object.keys(errors).length > 0) {
-      setProfileSubmitError('Please fix the highlighted fields before saving the CA profile.');
+      setProfileSubmitError('Please fix the highlighted fields before saving the Consultant profile.');
       return;
     }
 
@@ -717,14 +717,14 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
           <div className="space-y-1.5">
             <h1 className="text-xl font-extrabold text-white font-manrope">
               {authView === 'forgot'
-                ? 'Reset / Set CA Admin Password'
+                ? 'Reset / Set Consultant Admin Password'
                 : authView === 'reset'
                   ? 'Create New Password'
-                  : 'CA Admin Portal'}
+                  : 'Consultant Admin Portal'}
             </h1>
             <p className="text-xs text-slate-400">
               {authView === 'forgot'
-                ? 'Enter your authorized CA Admin Gmail to receive a 6-digit code.'
+                ? 'Enter your authorized Consultant Admin Gmail to receive a 6-digit code.'
                 : authView === 'reset'
                   ? 'Enter the 6-digit code sent to your Gmail and choose a new password.'
                   : 'Restricted Operations: Visiting Card Scanner & Network Administration'}
@@ -1030,7 +1030,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
 
   const pageTitles: Record<CAAdminTab, string> = {
     'card-registration': 'Business Card Registration Workflow',
-    reporting: 'CA Profiles & Conference Tag Reporting',
+    reporting: 'Consultant Profiles & Conference Tag Reporting',
     'email-templates': 'Email Notification Templates',
   };
 
@@ -1153,9 +1153,9 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
     <>
       <DashboardLayout
         portalName="Inisio"
-        portalSubtitle="CA Admin Portal"
+        portalSubtitle="Consultant Admin Portal"
         portalIcon={ShieldCheck}
-        roleLabel={isReadOnly ? 'Super Admin' : user?.role === 'admin' ? 'Executive Admin' : 'CA Operations Admin'}
+        roleLabel={isReadOnly ? 'Super Admin' : user?.role === 'admin' ? 'Executive Admin' : 'Consultant Operations Admin'}
         roleModeLabel={isReadOnly ? 'View-Only' : 'Full Access'}
         userEmail={caAdminSession.email}
         navItems={navItems}
@@ -1221,7 +1221,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                 <div className="space-y-1">
                   <h2 className="text-xl font-bold text-slate-900 font-manrope">Scan Visiting Card</h2>
                   <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-                    Upload a photo from your mobile camera or desktop file to automatically extract CA name, firm, contact details, and ICAI registration number.
+                    Upload a photo from your mobile camera or desktop file to automatically extract Consultant name, firm, contact details, and registration number.
                   </p>
                 </div>
 
@@ -1394,7 +1394,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                       }}
                       className="text-xs font-semibold text-slate-600 hover:text-blue-700 hover:underline cursor-pointer"
                     >
-                      Or skip scan and enter CA details manually
+                      Or skip scan and enter Consultant details manually
                     </button>
                   </div>
                 )}
@@ -1541,7 +1541,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                 <form id="ca-card-review-form" onSubmit={handleCreatePendingProfile} noValidate className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-700">CA Full Name *</label>
+                      <label className="text-xs font-semibold text-slate-700">Consultant Full Name *</label>
                       <input
                         type="text"
                         required
@@ -1568,7 +1568,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-700">CA Firm Name *</label>
+                      <label className="text-xs font-semibold text-slate-700">Consultant Firm Name *</label>
                       <input
                         type="text"
                         required
@@ -1681,7 +1681,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-700">ICAI Registration / Membership No.</label>
+                      <label className="text-xs font-semibold text-slate-700">Registration / Membership No.</label>
                       <input
                         type="text"
                         maxLength={24}
@@ -1802,9 +1802,9 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
               const sampleClaimUrl = `${originBase}/?action=activate-ca&token=clm_generated_on_send`;
               const claimTpl = emailTemplates?.claimInvitation;
               const previewData = renderEmailTemplatePreview(
-                claimTpl?.subject || 'Claim Your Chartered Accountant Profile on Inisio ({{sourceTag}})',
+                claimTpl?.subject || 'Claim Your Consultant Profile on Inisio ({{sourceTag}})',
                 claimTpl?.html ||
-                  `<div style="font-family:sans-serif;padding:24px;color:#1e293b;"><h2>Dear {{name}},</h2><p>Your CA profile for <strong>{{firmName}}</strong> is ready on Inisio Capital.</p><p><a href="{{claimUrl}}">Claim &amp; Activate CA Profile</a></p></div>`,
+                  `<div style="font-family:sans-serif;padding:24px;color:#1e293b;"><h2>Dear {{name}},</h2><p>Your Consultant profile for <strong>{{firmName}}</strong> is ready on Inisio Capital.</p><p><a href="{{claimUrl}}">Claim &amp; Activate Consultant Profile</a></p></div>`,
                 {
                   name: createdProfile.name || 'Partner',
                   firmName: createdProfile.firmName || 'Chartered Accountancy Practice',
@@ -1990,7 +1990,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                     className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Test Claim Profile Flow (CA Side)</span>
+                    <span>Test Claim Profile Flow (Consultant Side)</span>
                   </button>
                   <button
                     type="button"
@@ -2018,7 +2018,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
           <div className="space-y-5 sm:space-y-6">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <DashboardKpiCard
-                label="Total CA Profiles"
+                label="Total Consultant Profiles"
                 value={sourceTagReports.totals?.totalProfiles || allProfiles.length}
                 subtext="All registered conference cards"
                 icon={Users}
@@ -2047,7 +2047,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                 label="Activated Profiles"
                 value={sourceTagReports.totals?.activated || allProfiles.filter((p) => p.status === 'activated').length}
                 valueClassName="text-emerald-600"
-                subtext="Fully activated CA accounts"
+                subtext="Fully activated Consultant accounts"
                 icon={CheckCircle2}
                 tone="emerald"
               />
@@ -2091,8 +2091,8 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
 
             <DashboardCard>
               <DashboardCardHeader
-                title="CA Profiles Directory"
-                description="Listing of all CA profiles created via visiting card registration. Filter by status or conference tag."
+                title="Consultant Profiles Directory"
+                description="Listing of all Consultant profiles created via visiting card registration. Filter by status or conference tag."
                 actions={
                   <div className="flex items-center gap-2 w-full sm:w-auto">
                     {/* Mobile Filter Bottom Sheet Trigger */}
@@ -2100,7 +2100,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                       <DashboardSearchInput
                         value={profileSearch}
                         onChange={setProfileSearch}
-                        placeholder="Search CA profiles..."
+                        placeholder="Search Consultant profiles..."
                         className="flex-1"
                       />
                       <DashboardFilterButton
@@ -2138,7 +2138,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                       <DashboardSearchInput
                         value={profileSearch}
                         onChange={setProfileSearch}
-                        placeholder="Search CA profiles..."
+                        placeholder="Search Consultant profiles..."
                         className="sm:w-48"
                       />
                     </div>
@@ -2151,7 +2151,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                 {filteredProfiles.length === 0 ? (
                   <DashboardEmptyState
                     icon={CreditCard}
-                    title="No CA profiles yet"
+                    title="No Consultant profiles yet"
                     description="Scan and register visiting cards in the Card Registration tab to populate profiles and track conference tags here."
                   />
                 ) : (
@@ -2219,7 +2219,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                 <table className={DASHBOARD_TABLE.table}>
                   <thead className={DASHBOARD_TABLE.thead}>
                     <tr>
-                      <th className={DASHBOARD_TABLE.th}>CA Name &amp; Reg No.</th>
+                      <th className={DASHBOARD_TABLE.th}>Consultant Name &amp; Reg No.</th>
                       <th className={DASHBOARD_TABLE.th}>Firm Name</th>
                       <th className={DASHBOARD_TABLE.th}>Location</th>
                       <th className={DASHBOARD_TABLE.th}>Conference Tag</th>
@@ -2234,7 +2234,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
                         <td colSpan={7}>
                           <DashboardEmptyState
                             icon={CreditCard}
-                            title="No CA profiles yet"
+                            title="No Consultant profiles yet"
                             description="Scan and register visiting cards in the Card Registration tab to populate profiles and track conference tags here."
                           />
                         </td>
@@ -2306,7 +2306,7 @@ export const CAAdminDashboard: React.FC<CAAdminDashboardProps> = ({
             <DashboardBottomSheet
               open={isFilterSheetOpen}
               onClose={() => setIsFilterSheetOpen(false)}
-              title="Filter CA Profiles"
+              title="Filter Consultant Profiles"
               description="Filter by status or conference tag."
               footer={
                 <div className="flex items-center gap-2">

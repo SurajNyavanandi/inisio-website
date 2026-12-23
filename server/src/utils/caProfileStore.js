@@ -229,7 +229,7 @@ export const createPendingCaProfile = async (profileData) => {
   const sourceTag = (profileData.sourceTag || 'WOFA-2026').trim().toUpperCase();
 
   if (!cleanEmail || !cleanPhone) {
-    const error = new Error('CA email and phone number are required.');
+    const error = new Error('Consultant email and phone number are required.');
     error.statusCode = 400;
     throw error;
   }
@@ -251,10 +251,10 @@ export const createPendingCaProfile = async (profileData) => {
   const claimExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days expiry
 
   const newRecord = {
-    name: profileData.name || 'Chartered Accountant',
+    name: profileData.name || 'Financial Consultant',
     email: cleanEmail,
     phone: cleanPhone,
-    firmName: profileData.firmName || 'Independent CA Practice',
+    firmName: profileData.firmName || 'Independent Consulting Practice',
     membershipNumber: cleanMembershipNumber,
     city: profileData.city || '',
     state: profileData.state || '',
@@ -278,12 +278,12 @@ export const createPendingCaProfile = async (profileData) => {
           .map((err) => err.message)
           .filter(Boolean)
           .join(', ');
-        const err = new Error(msg || 'Invalid CA profile input');
+        const err = new Error(msg || 'Invalid Consultant profile input');
         err.statusCode = 400;
         throw err;
       }
       if (e?.code === 11000) {
-        const err = new Error('A CA profile with these details already exists.');
+        const err = new Error('A Consultant profile with these details already exists.');
         err.statusCode = 409;
         throw err;
       }
@@ -292,7 +292,7 @@ export const createPendingCaProfile = async (profileData) => {
   }
 
   if (!config.ALLOW_MEMORY_FALLBACK) {
-    const error = new Error('Database unavailable while creating CA profile.');
+    const error = new Error('Database unavailable while creating Consultant profile.');
     error.statusCode = 503;
     throw error;
   }
@@ -401,7 +401,7 @@ export const updateCaProfileById = async (profileId, updates = {}, actor = null)
   }
 
   if (!profile) {
-    const error = new Error('CA Profile not found');
+    const error = new Error('Consultant Profile not found');
     error.statusCode = 404;
     throw error;
   }
@@ -516,13 +516,13 @@ export const dispatchClaimInvitation = async (profileId, clientOrigin = '', { se
   }
 
   if (!profile) {
-    const error = new Error('CA Profile not found');
+    const error = new Error('Consultant Profile not found');
     error.statusCode = 404;
     throw error;
   }
 
   if (String(profile.status || '').toLowerCase() === 'activated') {
-    const error = new Error('This CA profile is already activated and cannot receive another claim invitation.');
+    const error = new Error('This Consultant profile is already activated and cannot receive another claim invitation.');
     error.statusCode = 409;
     throw error;
   }
@@ -619,7 +619,7 @@ export const verifyClaimToken = async (token) => {
   }
 
   if (profile.status === 'activated') {
-    const error = new Error('This CA profile has already been activated. Please sign in to the CA Desk.');
+    const error = new Error('This Consultant profile has already been activated. Please sign in to the Consultant Desk.');
     error.statusCode = 410;
     throw error;
   }
@@ -689,7 +689,7 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
     isAuthorizedCaAdminGmail(cleanEmail) ||
     isCaAdminEmail(cleanEmail)
   ) {
-    const error = new Error('Administrative accounts cannot be activated or overwritten via a CA claim link.');
+    const error = new Error('Administrative accounts cannot be activated or overwritten via a Consultant claim link.');
     error.statusCode = 403;
     throw error;
   }
@@ -699,12 +699,12 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
     const existingRole = String(existingAccount.role || '').toLowerCase();
     const existingStatus = String(existingAccount.status || '').toLowerCase();
     if (PROTECTED_ADMIN_ROLES.has(existingRole)) {
-      const error = new Error('Administrative accounts cannot be overwritten via a CA claim link.');
+      const error = new Error('Administrative accounts cannot be overwritten via a Consultant claim link.');
       error.statusCode = 403;
       throw error;
     }
     if (existingRole !== 'ca' && SUSPENDED_STATUSES.has(existingStatus)) {
-      const error = new Error('Suspended non-CA accounts cannot be activated or overwritten via a CA claim link.');
+      const error = new Error('Suspended non-Consultant accounts cannot be activated or overwritten via a Consultant claim link.');
       error.statusCode = 403;
       throw error;
     }
@@ -843,7 +843,7 @@ export const activateCaProfile = async ({ token, password, name, phone, firmName
 
   return {
     success: true,
-    message: 'Profile activated successfully! Your CA Audit Desk is now fully enabled.',
+    message: 'Profile activated successfully! Your Consultant Audit Desk is now fully enabled.',
     token: sessionToken,
     refreshToken: sessionRefreshToken,
     user: {

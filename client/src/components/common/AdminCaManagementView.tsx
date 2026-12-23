@@ -41,7 +41,7 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
       setUsers(Array.isArray(res?.users) ? res.users : []);
       setTotalUsers(Number(res?.total ?? (res?.users?.length || 0)));
     } catch (err: any) {
-      showToast(err?.message || 'Unable to load CA directory.', { type: 'error' });
+      showToast(err?.message || 'Unable to load Consultant directory.', { type: 'error' });
       setUsers([]);
     } finally {
       setLoading(false);
@@ -59,10 +59,10 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
     setBusyId(userId);
     try {
       await api.users.updateStatus(userId, nextStatus);
-      showToast(`CA account status updated to ${nextStatus}.`, { type: 'success' });
+      showToast(`Consultant account status updated to ${nextStatus}.`, { type: 'success' });
       await loadCaUsers();
     } catch (err: any) {
-      showToast(err?.message || 'Unable to update CA status.', { type: 'error' });
+      showToast(err?.message || 'Unable to update Consultant status.', { type: 'error' });
     } finally {
       setBusyId('');
     }
@@ -89,7 +89,7 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
       showToast('Lead assignedCA updated.', { type: 'success' });
       if (onLeadsUpdated) onLeadsUpdated();
     } catch (err: any) {
-      showToast(err?.message || 'Unable to assign CA to lead.', { type: 'error' });
+      showToast(err?.message || 'Unable to assign Consultant to lead.', { type: 'error' });
     }
   };
 
@@ -114,8 +114,8 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
     <div className="space-y-6">
       <DashboardCard>
         <DashboardCardHeader
-          title={`CA & Partner Account Directory (${totalUsers})`}
-          description="List and search Chartered Accountants, inspect membership billing history, and manage access."
+          title={`Consultant & Partner Account Directory (${totalUsers})`}
+          description="List and search Consultants, inspect membership billing history, and manage access."
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
@@ -124,7 +124,7 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search CA name, email, firm..."
+                  placeholder="Search Consultant name, email, firm..."
                   className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
               </div>
@@ -134,7 +134,7 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
                 aria-label="Filter by role"
                 className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
               >
-                <option value="ca">CA Accounts Only</option>
+                <option value="ca">Consultant Accounts Only</option>
                 <option value="ALL">All Portal Users</option>
                 <option value="user">Promoters</option>
                 <option value="dpr_consultant">DPR Consultants</option>
@@ -252,8 +252,8 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
       {/* CA Lead Assignment Table */}
       <DashboardCard>
         <DashboardCardHeader
-          title={`Lead CA Assignment (${leads.length})`}
-          description="Assign borrower mandates to onboarded Chartered Accountants."
+          title={`Lead Consultant Assignment (${leads.length})`}
+          description="Assign borrower mandates to onboarded Consultants."
         />
         <div className={DASHBOARD_TABLE.wrapper}>
           <table className={DASHBOARD_TABLE.table}>
@@ -261,7 +261,7 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
               <tr>
                 <th className={DASHBOARD_TABLE.th}>Project / Promoter</th>
                 <th className={DASHBOARD_TABLE.th}>Status</th>
-                <th className={DASHBOARD_TABLE.th}>Assigned CA</th>
+                <th className={DASHBOARD_TABLE.th}>Assigned Consultant</th>
               </tr>
             </thead>
             <tbody className={DASHBOARD_TABLE.tbody}>
@@ -279,7 +279,7 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
                     <td className={DASHBOARD_TABLE.td}>
                       {!isReadOnly ? (
                         <select
-                          aria-label={`Assign CA for ${lead.projectName || lead.fullName}`}
+                          aria-label={`Assign Consultant for ${lead.projectName || lead.fullName}`}
                           value={lead.assignedCA || ''}
                           onChange={(e) => handleAssignLeadToCa(lid, e.target.value)}
                           className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg min-w-52"
@@ -310,8 +310,8 @@ export const AdminCaManagementView: React.FC<AdminCaManagementViewProps> = ({
       {selectedCaEmail && (
         <DashboardCard className="p-5 space-y-3">
           <DashboardCardHeader
-            title={`CA Payment History: ${selectedCaEmail}`}
-            description="Server-verified membership transactions and tax invoices for the selected CA."
+            title={`Consultant Payment History: ${selectedCaEmail}`}
+            description="Server-verified membership transactions and tax invoices for the selected Consultant."
           />
           {loadingPayments ? (
             <p className="text-xs text-slate-500">Loading payment records...</p>

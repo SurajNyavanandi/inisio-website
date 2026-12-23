@@ -28,7 +28,7 @@ interface BlogArticleMeta {
   author: string;
 }
 
-const DEFAULT_OG_IMAGE = 'https://res.cloudinary.com/dfr0zghtc/image/upload/v1795929209/hero-slide-1.jpg';
+const DEFAULT_OG_IMAGE = 'https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020699/inisio-logo-white-bg_wewtaz.jpg';
 
 const PUBLIC_ROBOTS =
   'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
@@ -164,17 +164,17 @@ const PAGE_METADATA: Record<string, PageSEOMeta> = {
     robots: PRIVATE_ROBOTS,
   },
   'ca-dashboard': {
-    title: 'Chartered Accountant Audit Portal | Inisio Capital',
-    description: 'Internal CA and CMA audit workspace for verified Inisio partners.',
+    title: 'Consultant Audit Portal | Inisio Capital',
+    description: 'Internal Consultant and CMA audit workspace for verified Inisio partners.',
     canonicalPath: '/ca-dashboard',
-    keywords: 'CA portal, CMA audit',
+    keywords: 'Consultant portal, CMA audit',
     robots: PRIVATE_ROBOTS,
   },
   'ca-admin-dashboard': {
-    title: 'CA Operations Admin Portal | Inisio Capital',
-    description: 'Internal CA operations administration portal for Inisio.',
+    title: 'Consultant Operations Admin Portal | Inisio Capital',
+    description: 'Internal Consultant operations administration portal for Inisio.',
     canonicalPath: '/ca-admin',
-    keywords: 'CA admin portal',
+    keywords: 'Consultant admin portal',
     robots: PRIVATE_ROBOTS,
   },
   'dpr-dashboard': {
@@ -251,7 +251,7 @@ const HOW_IT_WORKS_SCHEMA_STEPS = [
   },
   {
     name: 'Choose Your Next Step / Move Towards Funding',
-    text: 'Collaborate with Chartered Accountants and Project Finance specialists for bank-ready DPR preparation, CMA modeling, and institutional sanction support.',
+    text: 'Collaborate with Financial Consultants and Project Finance specialists for bank-ready DPR preparation, CMA modeling, and institutional sanction support.',
   },
 ];
 
@@ -456,7 +456,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({ activeTab, activeBlogSlug, act
           name: 'Inisio Capital',
           logo: {
             '@type': 'ImageObject',
-            url: `${origin}/favicon.svg`,
+            url: 'https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-icon-512_kjjhtk.png',
           },
         },
         mainEntityOfPage: {

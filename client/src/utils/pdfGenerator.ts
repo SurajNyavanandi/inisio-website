@@ -1783,7 +1783,7 @@ export function generateDprExecutiveSummaryPDF(
     ['Workflow Stage', r.stage],
   ];
   if (r.assignedCA && r.assignedCA !== 'Not assigned yet') {
-    trackingRows.push(['Assigned CA Reviewer', r.assignedCA]);
+    trackingRows.push(['Assigned Consultant Reviewer', r.assignedCA]);
   }
   if (r.dprAssignedTo && r.dprAssignedTo !== 'Not assigned yet') {
     trackingRows.push(['Assigned DPR Consultant', r.dprAssignedTo]);
@@ -1845,12 +1845,12 @@ export function generateProjectChecklistPDF(data: TeaserPDFData): PdfGenerationR
 
   builder.drawSectionHeading('2. STANDARD BANK & CONSULTANT DOCUMENTATION CHECKLIST');
   const checklistItems = [
-    ['Promoter KYC & Net Worth Statement', 'PAN, Aadhaar, 3-Year ITRs, CA-certified Net Worth & CIBIL consent'],
+    ['Promoter KYC & Net Worth Statement', 'PAN, Aadhaar, 3-Year ITRs, Consultant-certified Net Worth & CIBIL consent'],
     ['Entity Constitutional Documents', 'COI / Partnership Deed / MOA & AOA / Udyam & GST Registration'],
     ['Land & Site Title Documents', `Registered Sale Deed / Lease Agreement / Allotment Letter (${cleanAsciiText(data.landStatus, 'Verify status')})`],
     ['Collateral / Security Papers', `Title deeds, EC & valuation report (${cleanAsciiText(data.collateralStatus, 'To confirm')})`],
     ['Detailed Project Report (DPR)', 'Technical & commercial feasibility prepared with independent DPR/TEV consultant'],
-    ['CMA Data & Financial Projections', '5-10 Year projected Balance Sheet, P&L, Cash Flow & DSCR working via CA'],
+    ['CMA Data & Financial Projections', '5-10 Year projected Balance Sheet, P&L, Cash Flow & DSCR working via Consultant'],
     ['Quotations & Civil Estimates', 'Vendor proforma invoices for Plant & Machinery + Architect/Engineer civil estimate'],
     ['Statutory Clearances & NOCs', 'Pollution PCB consent, power load sanction, FSSAI / factory / municipal approvals'],
     ['Promoter Margin Availability Proof', 'Bank statements / FD / liquid investment proofs showing promoter margin'],
@@ -1869,7 +1869,7 @@ export function generateProjectChecklistPDF(data: TeaserPDFData): PdfGenerationR
 
   builder.drawParagraphBox(
     'Important Indicative Disclaimer',
-    'This checklist is generated on a preliminary, indicative basis from information entered on Inisio. Exact documentation requirements vary across banks, NBFCs, and project categories. Please review requirements directly with your Chartered Accountant, technical consultant, and target lending institution.'
+    'This checklist is generated on a preliminary, indicative basis from information entered on Inisio. Exact documentation requirements vary across banks, NBFCs, and project categories. Please review requirements directly with your Financial Consultant, technical consultant, and target lending institution.'
   );
 
   const filename = `${makeSafeFileSlug(r.projectName)}_Checklist.pdf`;

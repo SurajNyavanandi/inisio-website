@@ -769,7 +769,7 @@ export const verifyAndProcessWebhook = async ({ rawBody, signature }) => {
       const isCaPlan = refundedPlanDef?.audience === 'ca' || refundedOrder?.notes?.audience === 'ca';
       const revertFields = {
         membershipPlanId: isCaPlan ? 'ca_founding_free' : 'free_plan',
-        membershipTier: isCaPlan ? 'Founding CA Offer (Free Plan)' : 'Free Plan',
+        membershipTier: isCaPlan ? 'Founding Consultant Offer (Free Plan)' : 'Free Plan',
         membershipStatus: 'Expired',
         membershipExpiresAt: null,
       };

@@ -141,8 +141,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                   isSidebarCollapsed ? 'lg:justify-center lg:w-full lg:mx-0' : 'flex-1'
                 }`}
               >
-                <div className="w-8 h-8 rounded-lg bg-blue-600 group-hover:bg-blue-500 text-white flex items-center justify-center shrink-0 transition-colors">
-                  <PortalIcon className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+                  <img
+                    src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-icon-256_scqanu.png"
+                    alt={portalName}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
                 <div className={`min-w-0 flex-1 ${isSidebarCollapsed ? 'lg:hidden' : ''}`}>
                   <div className="text-sm font-extrabold text-white font-manrope leading-tight truncate flex items-center gap-1">
@@ -156,8 +160,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               </button>
             ) : (
               <div className={`flex items-center gap-2.5 min-w-0 ${isSidebarCollapsed ? 'lg:justify-center lg:w-full' : ''}`}>
-                <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
-                  <PortalIcon className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center shrink-0 overflow-hidden p-0.5">
+                  <img
+                    src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-icon-256_scqanu.png"
+                    alt={portalName}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
                 <div className={`min-w-0 ${isSidebarCollapsed ? 'lg:hidden' : ''}`}>
                   <div className="text-sm font-extrabold text-white font-manrope leading-tight truncate">

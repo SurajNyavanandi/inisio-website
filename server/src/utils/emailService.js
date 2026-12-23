@@ -313,8 +313,7 @@ const buildMinimalEmailHtml = ({
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
           <tr>
             <td style="padding:22px 28px 16px 28px;border-bottom:1px solid #f1f5f9;">
-              <span style="font-size:16px;font-weight:800;letter-spacing:-0.02em;color:#0f172a;">Inisio</span>
-              <span style="display:inline-block;width:6px;height:6px;border-radius:9999px;background-color:#2563eb;margin-left:4px;vertical-align:middle;"></span>
+              <img src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-logo-320px_nw0m6s.png" alt="Inisio" height="28" style="display:block;height:28px;width:auto;border:0;" />
             </td>
           </tr>
           <tr>
@@ -1191,7 +1190,8 @@ export const sendPaymentInvoiceEmail = async ({
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td>
-                    <div style="font-size:16px;font-weight:800;color:#0f172a;">Inisio Tax Invoice</div>
+                    <img src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-logo-320px_nw0m6s.png" alt="Inisio" height="24" style="display:block;height:24px;width:auto;border:0;margin-bottom:6px;" />
+                    <div style="font-size:15px;font-weight:800;color:#0f172a;">Tax Invoice</div>
                     <div style="font-size:12px;color:#64748b;margin-top:2px;">${escapeHtml(cleanInvoiceNo)} &middot; ${escapeHtml(formattedDate)}</div>
                   </td>
                   <td align="right" style="vertical-align:top;">

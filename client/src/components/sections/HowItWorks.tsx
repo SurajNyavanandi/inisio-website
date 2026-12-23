@@ -131,7 +131,7 @@ export const HOW_IT_WORKS_STEPS: StepItem[] = [
     shortTitle: 'Connect with Experts',
     timeframe: 'STEP 06',
     description:
-      'Discover and connect with independent Chartered Accountants, DPR, CMA and TEV consultants or Prosync Consulting for professional assistance.',
+      'Discover and connect with independent Financial, DPR, CMA and TEV consultants or Prosync Consulting for professional assistance.',
     icon: Target,
     points: [
       'CMA & Financial Analysis professionals',
@@ -601,7 +601,7 @@ export const HowItWorks: React.FC<HowItWorksProps> = ({
                 <div className="pt-4 border-t border-white/20 text-xs text-blue-100 font-inter flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
                   <span>✓ Preliminary Indicative Insights</span>
                   <span>✓ Structured Teaser &amp; Checklist</span>
-                  <span>✓ Independent CA &amp; Consultant Access</span>
+                  <span>✓ Independent Consultant Access</span>
                 </div>
               </div>
             </div>

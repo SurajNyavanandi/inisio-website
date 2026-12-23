@@ -21,14 +21,14 @@ const sanitizeUrl = (url) => {
 };
 
 export let activationConfirmationTemplate = {
-  subject: 'Welcome to Inisio Capital — Your CA Audit Desk is Active',
+  subject: 'Welcome to Inisio Capital — Your Consultant Audit Desk is Active',
   html: `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CA Profile Activated</title>
+  <title>Consultant Profile Activated</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:32px 16px;">
@@ -37,29 +37,29 @@ export let activationConfirmationTemplate = {
         <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(15,23,42,0.05);">
           <tr>
             <td style="background-color:#0f172a;padding:24px 32px;border-bottom:3px solid #10b981;">
-              <div style="font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">INISIO CAPITAL</div>
-              <div style="font-size:12px;color:#94a3b8;margin-top:4px;font-weight:500;">CA Audit &amp; CMA Underwriting Network</div>
+              <img src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020699/inisio-logo-white-bg_wewtaz.jpg" alt="Inisio Capital" height="32" style="display:inline-block;height:32px;width:auto;border-radius:6px;padding:4px 8px;background:#ffffff;border:0;margin-bottom:6px;" />
+              <div style="font-size:12px;color:#94a3b8;margin-top:4px;font-weight:500;">Consultant Audit &amp; CMA Underwriting Network</div>
             </td>
           </tr>
           <tr>
             <td style="padding:32px;">
               <div style="display:inline-block;padding:4px 12px;background-color:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:9999px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px;">
-                Profile Active &bull; Verified CA Partner
+                Profile Active &bull; Verified Consultant Partner
               </div>
               <h1 style="margin:0 0 16px;font-size:22px;font-weight:800;color:#0f172a;line-height:1.3;">
                 Welcome aboard, {{name}}!
               </h1>
               <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#475569;">
-                Your Chartered Accountant profile for <strong>{{firmName}}</strong> has been verified and activated on the Inisio Capital platform.
+                Your Consultant partner profile for <strong>{{firmName}}</strong> has been verified and activated on the Inisio Capital platform.
               </p>
               <p style="margin:0 0 24px;font-size:15px;line-height:1.65;color:#475569;">
-                You can now sign in anytime to your dedicated <strong>CA Audit Desk</strong> to review assigned promoter project files, examine CAPEX and DSCR schedules, and submit underwriting remarks.
+                You can now sign in anytime to your dedicated <strong>Consultant Audit Desk</strong> to review assigned promoter project files, examine CAPEX and DSCR schedules, and submit underwriting remarks.
               </p>
               <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 28px;">
                 <tr>
                   <td align="center" bgcolor="#10b981" style="border-radius:10px;">
                     <a href="{{loginUrl}}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">
-                      Open CA Audit Desk &rarr;
+                      Open Consultant Audit Desk &rarr;
                     </a>
                   </td>
                 </tr>
@@ -69,7 +69,7 @@ export let activationConfirmationTemplate = {
                 <p style="margin:0;font-size:13px;color:#475569;line-height:1.6;">
                   <strong>Registered Email:</strong> {{email}}<br />
                   <strong>Firm:</strong> {{firmName}}<br />
-                  <strong>Partner Role:</strong> Verified Chartered Accountant (CA)<br />
+                  <strong>Partner Role:</strong> Verified Consultant Partner<br />
                   <strong>Reference Tag:</strong> {{sourceTag}}
                 </p>
               </div>
@@ -91,9 +91,9 @@ export let activationConfirmationTemplate = {
   `.trim(),
   text: `Welcome aboard, {{name}}!
 
-Your Chartered Accountant profile for {{firmName}} has been verified and activated on Inisio Capital.
+Your Consultant partner profile for {{firmName}} has been verified and activated on Inisio Capital.
 
-Sign in to your CA Audit Desk:
+Sign in to your Consultant Audit Desk:
 {{loginUrl}}
 
 Registered Email: {{email}}

@@ -120,7 +120,7 @@ export const CaLeadWorkspaceModal: React.FC<CaLeadWorkspaceModalProps> = ({
         status: auditStatus,
         caReviewNotes,
       });
-      showToast('CA audit status and notes saved.', { type: 'success' });
+      showToast('Consultant audit status and notes saved.', { type: 'success' });
       onUpdated();
     } catch (err: any) {
       showToast(err?.message || 'Unable to update project audit.', { type: 'error' });
@@ -151,7 +151,7 @@ export const CaLeadWorkspaceModal: React.FC<CaLeadWorkspaceModalProps> = ({
       <div className="relative z-10 w-full max-w-3xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-5">
         <div className="flex items-start justify-between gap-4 pb-3 border-b border-slate-200">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">CA Mandate Workspace</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Consultant Mandate Workspace</div>
             <h3 className="text-lg font-extrabold text-slate-900 font-manrope">
               {lead.projectName || 'Greenfield Project'}
             </h3>

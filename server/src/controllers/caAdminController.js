@@ -34,7 +34,7 @@ export const authenticateCaAdmin = async (req, res, next) => {
     if (refreshToken) {
       res.cookie('inisio_refresh_token', refreshToken, getRefreshCookieOptions());
     }
-    return sendSuccess(res, user, 'CA Admin authenticated successfully');
+    return sendSuccess(res, user, 'Consultant Admin authenticated successfully');
   } catch (error) {
     if (error.statusCode) {
       return res.status(error.statusCode).json({
@@ -50,7 +50,7 @@ export const authenticateCaAdmin = async (req, res, next) => {
 export const getCaAdminMetrics = async (req, res, next) => {
   try {
     const metrics = await computeCaAdminMetrics();
-    return sendSuccess(res, metrics, 'CA and Consultant metrics computed successfully');
+    return sendSuccess(res, metrics, 'Consultant network metrics computed successfully');
   } catch (error) {
     next(error);
   }
@@ -99,7 +99,7 @@ export const checkDuplicate = async (req, res, next) => {
 export const createProfile = async (req, res, next) => {
   try {
     const profile = await createPendingCaProfile(req.body);
-    return sendSuccess(res, profile, 'Pending CA profile created successfully', 201);
+    return sendSuccess(res, profile, 'Pending Consultant profile created successfully', 201);
   } catch (error) {
     next(error);
   }
@@ -118,7 +118,7 @@ export const getProfiles = async (req, res, next) => {
 export const updateProfile = async (req, res, next) => {
   try {
     const updated = await updateCaProfileById(req.params.id, req.body, req.user);
-    return sendSuccess(res, updated, 'CA profile updated successfully');
+    return sendSuccess(res, updated, 'Consultant profile updated successfully');
   } catch (error) {
     next(error);
   }

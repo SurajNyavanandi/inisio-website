@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Download, Printer, Receipt, CheckCircle2, RotateCcw } from 'lucide-react';
+import { X, Download, Printer, CheckCircle2, RotateCcw } from 'lucide-react';
 
 export interface InvoiceReceiptData {
   invoiceNumber?: string;
@@ -114,7 +114,7 @@ export const buildStandaloneInvoiceHtml = (
   <div class="card">
     <div class="hdr">
       <div>
-        <div class="brand">Inisio Advisory · Tax Invoice</div>
+        <div class="brand"><img src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-logo-320px_nw0m6s.png" alt="Inisio" style="height:26px;width:auto;vertical-align:middle;margin-right:8px;" />Tax Invoice</div>
         <div class="sub">${escapeHtml(invoiceNo)} · Issued ${escapeHtml(issuedDate)}</div>
       </div>
       <span class="badge">${statusUpper}</span>
@@ -219,8 +219,12 @@ export const InvoiceReceiptModal: React.FC<InvoiceReceiptModalProps> = ({
       <div className="relative z-10 w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-5 max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <Receipt className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden p-1">
+              <img
+                src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-icon-256_scqanu.png"
+                alt="Inisio"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
               <h3 className="text-base font-extrabold text-slate-900 font-manrope">Inisio Tax Invoice</h3>

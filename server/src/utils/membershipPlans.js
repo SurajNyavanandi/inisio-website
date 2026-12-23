@@ -79,7 +79,7 @@ export const PROMOTER_PLAN_CATALOG = {
     trackingLabel: '3 months',
     features: [
       '1 project assessment & editable teaser',
-      '2 consultant introductions (1 CA/DPR + 1 Prosync Consulting)',
+      '2 consultant introductions (1 Consultant/DPR + 1 Prosync Consulting)',
       '3 months active project tracking',
       'Includes 18% GST',
     ],
@@ -110,7 +110,7 @@ export const PROMOTER_PLAN_CATALOG = {
     trackingLabel: '12 months',
     features: [
       'Up to 3 project assessments & editable teasers',
-      'Up to 6 consultant introductions (5 CA/DPR + 1 Prosync Consulting)',
+      'Up to 6 consultant introductions (5 Consultant/DPR + 1 Prosync Consulting)',
       '12 months extended project tracking & readiness follow-up',
       'Includes 18% GST',
     ],
@@ -123,9 +123,9 @@ export const CA_PLAN_CATALOG = {
     audience: 'ca',
     tier: 'founding',
     tierRank: 0,
-    name: 'Founding CA Offer (Free Plan)',
-    shortName: 'Founding CA Offer',
-    aliases: ['ca_founding_free', 'founding ca offer', 'founding ca', 'associate ca'],
+    name: 'Founding Consultant Offer (Free Plan)',
+    shortName: 'Founding Consultant Offer',
+    aliases: ['ca_founding_free', 'founding consultant offer', 'founding consultant', 'founding ca offer', 'founding ca', 'associate ca'],
     basePriceInr: 0,
     gstRate: 0,
     gstAmountInr: 0,
@@ -133,7 +133,7 @@ export const CA_PLAN_CATALOG = {
     priceInPaise: 0,
     durationMonths: 6,
     earlyBonusMonths: 6,
-    validityDays: 180, // 6 months free (+6 months bonus for early members toward 1,000 CAs)
+    validityDays: 180, // 6 months free (+6 months bonus for early members toward 1,000 Consultants)
     validityLabel: '6 months free (+6 months early bonus)',
     billingCycle: 'one-time',
     citiesMin: 1,
@@ -155,9 +155,9 @@ export const CA_PLAN_CATALOG = {
     audience: 'ca',
     tier: 'growth_city',
     tierRank: 1,
-    name: 'CA Growth — 3 Months',
+    name: 'Consultant Growth — 3 Months',
     shortName: '3 Months Plan',
-    aliases: ['ca_city_3m', 'ca 3 months', 'ca city 3m'],
+    aliases: ['ca_city_3m', 'consultant 3 months', 'consultant city 3m', 'ca 3 months', 'ca city 3m'],
     basePriceInr: CA_CITY_3M_PRICING.basePriceInr,
     gstRate: GST_RATE,
     gstAmountInr: CA_CITY_3M_PRICING.gstAmountInr,
@@ -174,7 +174,7 @@ export const CA_PLAN_CATALOG = {
     leadPriority: 'standard',
     assessmentsLimit: 999,
     features: [
-      '3 months active CA visibility across 2–3 cities',
+      '3 months active Consultant visibility across 2–3 cities',
       'Standard daily promoter leads in your chosen services',
       'Client project workspace & teaser tools',
       'Includes 18% GST',
@@ -185,9 +185,9 @@ export const CA_PLAN_CATALOG = {
     audience: 'ca',
     tier: 'growth_city',
     tierRank: 1,
-    name: 'CA Growth — 6 Months',
+    name: 'Consultant Growth — 6 Months',
     shortName: '6 Months Plan',
-    aliases: ['ca_city_6m', 'ca 6 months', 'ca city 6m', 'chartered partner'],
+    aliases: ['ca_city_6m', 'consultant 6 months', 'consultant city 6m', 'ca 6 months', 'ca city 6m', 'chartered partner'],
     basePriceInr: CA_CITY_6M_PRICING.basePriceInr,
     gstRate: GST_RATE,
     gstAmountInr: CA_CITY_6M_PRICING.gstAmountInr,
@@ -204,7 +204,7 @@ export const CA_PLAN_CATALOG = {
     leadPriority: 'standard',
     assessmentsLimit: 999,
     features: [
-      '6 months active CA visibility across 2–3 cities',
+      '6 months active Consultant visibility across 2–3 cities',
       'Standard daily promoter leads in your chosen services',
       'Client project workspace & teaser tools',
       'Includes 18% GST',
@@ -215,9 +215,9 @@ export const CA_PLAN_CATALOG = {
     audience: 'ca',
     tier: 'growth_city',
     tierRank: 1,
-    name: 'CA Growth — 12 Months',
+    name: 'Consultant Growth — 12 Months',
     shortName: '12 Months Plan',
-    aliases: ['ca_city_12m', 'ca 12 months', 'ca city 12m'],
+    aliases: ['ca_city_12m', 'consultant 12 months', 'consultant city 12m', 'ca 12 months', 'ca city 12m'],
     basePriceInr: CA_CITY_12M_PRICING.basePriceInr,
     gstRate: GST_RATE,
     gstAmountInr: CA_CITY_12M_PRICING.gstAmountInr,
@@ -234,7 +234,7 @@ export const CA_PLAN_CATALOG = {
     leadPriority: 'standard',
     assessmentsLimit: 999,
     features: [
-      '12 months active CA visibility across 2–3 cities',
+      '12 months active Consultant visibility across 2–3 cities',
       'Standard daily promoter leads in your chosen services',
       'Client project workspace & teaser tools',
       'Includes 18% GST',
@@ -245,9 +245,9 @@ export const CA_PLAN_CATALOG = {
     audience: 'ca',
     tier: 'priority_state',
     tierRank: 2,
-    name: 'CA Priority — State Annual',
+    name: 'Consultant Priority — State Annual',
     shortName: 'State, Annual',
-    aliases: ['ca_state_annual', 'state annual', 'ca state'],
+    aliases: ['ca_state_annual', 'consultant state annual', 'state annual', 'ca state'],
     basePriceInr: CA_STATE_ANNUAL_PRICING.basePriceInr,
     gstRate: GST_RATE,
     gstAmountInr: CA_STATE_ANNUAL_PRICING.gstAmountInr,
@@ -277,9 +277,9 @@ export const CA_PLAN_CATALOG = {
     audience: 'ca',
     tier: 'priority_pan_india',
     tierRank: 3,
-    name: 'CA Priority — Pan-India Annual',
+    name: 'Consultant Priority — Pan-India Annual',
     shortName: 'Pan-India, Annual',
-    aliases: ['ca_pan_india_annual', 'pan-india annual', 'national practice', 'ca pan india'],
+    aliases: ['ca_pan_india_annual', 'consultant pan india', 'pan-india annual', 'national practice', 'ca pan india'],
     basePriceInr: CA_PAN_INDIA_ANNUAL_PRICING.basePriceInr,
     gstRate: GST_RATE,
     gstAmountInr: CA_PAN_INDIA_ANNUAL_PRICING.gstAmountInr,
@@ -351,7 +351,7 @@ export const resolvePlanDefinition = (planKeyOrName = '', preferredAudience = nu
   // Fallback substring matching strictly separated by audience keywords
   if (clean.includes('pan') && clean.includes('india')) return CA_PLAN_CATALOG.ca_pan_india_annual;
   if (clean.includes('state') && clean.includes('ca')) return CA_PLAN_CATALOG.ca_state_annual;
-  if (clean.includes('ca_') || clean.includes('founding ca')) return CA_PLAN_CATALOG.ca_founding_free;
+  if (clean.includes('ca_') || clean.includes('founding ca') || clean.includes('founding consultant')) return CA_PLAN_CATALOG.ca_founding_free;
   if (clean.includes('plus') && !clean.includes('pack')) return PROMOTER_PLAN_CATALOG.promoter_plus;
   if (clean.includes('boost')) return PROMOTER_PLAN_CATALOG.promoter_boost;
 
@@ -386,7 +386,7 @@ export const calculatePlanPricing = (planKeyOrName, { quantity = 1, audience = n
 
 export const computeMembershipStatusLabel = ({ planId, expiresAt }) => {
   if (!planId || planId === 'free_plan' || planId === 'ca_founding_free') {
-    const label = planId === 'ca_founding_free' ? 'Founding CA Offer' : 'Free Plan';
+    const label = planId === 'ca_founding_free' ? 'Founding Consultant Offer' : 'Free Plan';
     return { statusLabel: label, isPaidActive: false, isExpired: false, isExpiringSoon: false, daysRemaining: null };
   }
   if (!expiresAt) {

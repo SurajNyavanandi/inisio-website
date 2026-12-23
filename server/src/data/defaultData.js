@@ -176,7 +176,7 @@ export const DEFAULT_SERVICES = [
   {
     slug: 'cma-data-financial-modeling',
     name: 'CMA Data & Financial Modeling',
-    tag: 'CA-Audited Projections',
+    tag: 'Consultant-Audited Projections',
     shortDesc: 'Multi-year CMA preparation including Balance Sheets, P&L, DSCR, IRR, Break-even & Sensitivity analysis.',
     fullDesc: 'Multi-year CMA preparation including Balance Sheets, P&L, DSCR, IRR, Break-even & Sensitivity analysis.',
     deliverables: [
@@ -223,13 +223,13 @@ export const DEFAULT_SERVICES = [
   },
   {
     slug: 'tefr-techno-economic-viability',
-    name: 'TEV Study & CA Feasibility Certification',
-    tag: 'Chartered Engineer & CA Certified',
-    shortDesc: 'Techno-Economic Viability (TEV) study certified by registered Chartered Engineers and Chartered Accountants.',
-    fullDesc: 'Techno-Economic Viability (TEV) study certified by registered Chartered Engineers and Chartered Accountants.',
+    name: 'TEV Study & Consultant Feasibility Certification',
+    tag: 'Chartered Engineer & Consultant Certified',
+    shortDesc: 'Techno-Economic Viability (TEV) study certified by registered Chartered Engineers and Financial Consultants.',
+    fullDesc: 'Techno-Economic Viability (TEV) study certified by registered Chartered Engineers and Financial Consultants.',
     deliverables: [
       'Chartered Engineer Technical Certification',
-      'Chartered Accountant Financial Vetting',
+      'Financial Consultant Vetting',
       'Bank Credit Committee Ready Dossier'
     ],
     iconName: 'ShieldCheck',
@@ -480,7 +480,7 @@ export const DEFAULT_FAQS = [
   {
     faqId: 'faq_9',
     question: '9. Can Inisio help me find DPR, CMA and TEV consultants?',
-    answer: 'Yes. Inisio facilitates connections with independent Chartered Accountants and specialised consultants who offer services such as DPR preparation, CMA data, TEV studies and debt syndication. You can review available professionals and request a consultation.',
+    answer: 'Yes. Inisio facilitates connections with independent Consultants and specialised advisors who offer services such as DPR preparation, CMA data, TEV studies and debt syndication. You can review available professionals and request a consultation.',
     category: 'Project Appraisal',
     order: 9,
     active: true,

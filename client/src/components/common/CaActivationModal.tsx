@@ -137,7 +137,7 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
         {loading ? (
           <div className="py-16 text-center space-y-4">
             <Loader2 className="w-10 h-10 text-blue-600 animate-spin mx-auto" />
-            <h3 className="text-base font-bold text-slate-800">Verifying CA Invitation Link...</h3>
+            <h3 className="text-base font-bold text-slate-800">Verifying Consultant Invitation Link...</h3>
             <p className="text-xs text-slate-500">Checking verification token and accreditation status.</p>
           </div>
         ) : error && !profileData ? (
@@ -162,9 +162,9 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
             <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto border border-emerald-200 shadow-sm">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-2xl font-black text-slate-900 font-manrope">CA Account Activated!</h3>
+            <h3 className="text-2xl font-black text-slate-900 font-manrope">Consultant Account Activated!</h3>
             <p className="text-xs text-slate-600 leading-relaxed max-w-sm mx-auto">
-              Your profile is verified. Logging you in and redirecting to your dedicated <strong>CA Audit Desk</strong>...
+              Your profile is verified. Logging you in and redirecting to your dedicated <strong>Consultant Audit Desk</strong>...
             </p>
           </div>
         ) : (
@@ -174,7 +174,7 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Source Tag: {profileData?.sourceTag || 'WOFA-2026'}</span>
               </div>
-              <h2 className="text-2xl font-black text-slate-900 font-manrope">Claim Your CA Audit Desk</h2>
+              <h2 className="text-2xl font-black text-slate-900 font-manrope">Claim Your Consultant Audit Desk</h2>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Complete your account registration for <strong>{profileData?.email}</strong>. Set a secure password to activate your CMA underwriting desk.
               </p>
@@ -219,7 +219,7 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-700">CA Practice / Firm Name</label>
+                  <label className="text-[11px] font-bold text-slate-700">Consultant Practice / Firm Name</label>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                     <input
@@ -294,7 +294,7 @@ export const CaActivationModal: React.FC<CaActivationModalProps> = ({
                   </>
                 ) : (
                   <>
-                    <span>Confirm Details & Activate My CA Portal</span>
+                    <span>Confirm Details & Activate My Consultant Portal</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}

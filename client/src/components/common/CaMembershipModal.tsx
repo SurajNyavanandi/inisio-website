@@ -108,11 +108,11 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
   const handleConfirmPayment = async () => {
     if (!checkoutPlan) return;
     if (!currentUser) {
-      setCheckoutError('Please sign in to your CA account before proceeding to payment.');
+      setCheckoutError('Please sign in to your Consultant account before proceeding to payment.');
       return;
     }
     if (!consentChecked) {
-      setCheckoutError('Please accept the Inisio CA Membership Terms checkbox to proceed.');
+      setCheckoutError('Please accept the Inisio Consultant Membership Terms checkbox to proceed.');
       return;
     }
 
@@ -126,7 +126,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
         amount: pricing.totalPayableInr,
         currency: 'INR',
         userEmail: currentUser.email,
-        userName: currentUser.name || 'CA Partner',
+        userName: currentUser.name || 'Consultant Partner',
         userPhone: currentUser.phone,
         itemType: 'membership',
         itemId: checkoutPlan.id,
@@ -199,11 +199,12 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
           key: order.keyId,
           amount: order.amount,
           currency: order.currency || 'INR',
-          name: 'Inisio CA & Consultant Desk',
+          name: 'Inisio Consultant Desk',
           description: `${checkoutPlan.name} (Incl. GST)`,
+          image: 'https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-icon-256_scqanu.png',
           order_id: order.orderId,
           prefill: {
-            name: currentUser.name || 'CA Partner',
+            name: currentUser.name || 'Consultant Partner',
             email: currentUser.email,
             contact: currentUser.phone || '',
           },
@@ -247,7 +248,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
         throw new Error('Payment gateway checkout is currently unavailable.');
       }
     } catch (err: any) {
-      setCheckoutError(err?.message || 'Unable to process CA membership checkout.');
+      setCheckoutError(err?.message || 'Unable to process Consultant membership checkout.');
     } finally {
       if (!checkoutModalOpen) {
         setProcessing(false);
@@ -262,14 +263,14 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/65 backdrop-blur-xs font-inter"
       role="dialog"
       aria-modal="true"
-      aria-label="Inisio CA & Consultant Membership Plans"
+      aria-label="Inisio Consultant Membership Plans"
     >
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
       <div className="relative z-10 w-full max-w-5xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl border border-slate-200">
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close CA membership modal"
+          aria-label="Close Consultant membership modal"
           className="absolute top-3 right-3 sm:top-5 sm:right-5 min-w-10 min-h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -282,13 +283,13 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
             </div>
             <div className="space-y-1">
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                CA Membership Activated
+                Consultant Membership Activated
               </span>
               <h2 className="font-manrope text-2xl font-extrabold text-slate-900">
                 {activationReceipt.planName}
               </h2>
               <p className="text-xs text-slate-600">
-                Your CA coverage and daily lead benefits are now active on your partner account.
+                Your Consultant coverage and daily lead benefits are now active on your partner account.
               </p>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-left space-y-2">
@@ -322,7 +323,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
                 onClick={onClose}
                 className="flex-1 min-h-11 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
               >
-                Return to CA Dashboard
+                Return to Consultant Dashboard
               </button>
             </div>
             <InvoiceReceiptModal
@@ -341,13 +342,13 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
               className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>All CA &amp; Consultant Plans</span>
+              <span>All Consultant Plans</span>
             </button>
 
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
                 <Receipt className="w-3.5 h-3.5" />
-                <span>CA Membership Checkout (GST Inclusive)</span>
+                <span>Consultant Membership Checkout (GST Inclusive)</span>
               </div>
               <h2 className="font-manrope text-xl sm:text-2xl font-extrabold text-slate-900">
                 Confirm Plan: {checkoutPlan.name}
@@ -456,13 +457,13 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
             <div className="text-center max-w-2xl mx-auto space-y-1.5 pr-6 sm:pr-0">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>CA &amp; Consultant Practice Plans</span>
+                <span>Consultant Practice Plans</span>
               </div>
               <h2 className="font-manrope text-xl sm:text-2xl font-extrabold text-slate-900">
                 Start Free, Expand When You Grow
               </h2>
               <p className="text-xs text-slate-500">
-                Dedicated membership plans exclusively for Chartered Accountants and Project Finance Consultants.
+                Dedicated membership plans exclusively for Financial and Project Finance Consultants.
               </p>
             </div>
 
@@ -471,7 +472,7 @@ export const CaMembershipModal: React.FC<CaMembershipModalProps> = ({
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider">
-                    Founding CA Offer
+                    Founding Consultant Offer
                   </span>
                   <span className="text-xs font-bold text-emerald-800">{CA_FOUNDING_OFFER.priceLabel}</span>
                 </div>

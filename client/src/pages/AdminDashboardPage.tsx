@@ -174,7 +174,7 @@ export const AdminDashboardView: React.FC<{
     { id: 'overview' as AdminDeskTab, label: 'All Projects & Leads', mobileLabel: 'All Leads', icon: LayoutDashboard, count: leads.length },
     { id: 'under-review' as AdminDeskTab, label: 'In Appraisal', mobileLabel: 'Appraisal', icon: Clock, count: reviewLeads.length },
     { id: 'funded' as AdminDeskTab, label: 'Funded & Sanctioned', mobileLabel: 'Funded', icon: CheckCircle2, count: fundedLeads.length },
-    { id: 'ca-management' as AdminDeskTab, label: 'CA Management', mobileLabel: 'CA Network', icon: Users },
+    { id: 'ca-management' as AdminDeskTab, label: 'Consultant Management', mobileLabel: 'Consultants', icon: Users },
   ];
 
   const activeNav = navItems.find((i) => i.id === activeTab);

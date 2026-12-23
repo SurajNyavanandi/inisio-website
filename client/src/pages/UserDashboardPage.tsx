@@ -317,7 +317,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     { id: 'projects' as UserTab, label: 'My Projects', mobileLabel: 'Projects', icon: FolderOpen, count: leads.length },
     { id: 'journey' as UserTab, label: 'Execution Journey', mobileLabel: 'Journey', icon: GitBranch },
     { id: 'appraisal' as UserTab, label: 'New Appraisal', mobileLabel: 'Appraisal', icon: Calculator },
-    { id: 'consultations' as UserTab, label: 'Find a CA / Consultant', mobileLabel: 'Consultants', icon: Users },
+    { id: 'consultations' as UserTab, label: 'Find a Consultant', mobileLabel: 'Consultants', icon: Users },
     { id: 'membership' as UserTab, label: 'My Membership', mobileLabel: 'Membership', icon: Crown },
   ];
 
@@ -1122,7 +1122,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           <DashboardSectionBanner
             eyebrow="Independent Professionals & Advisory Network"
             eyebrowIcon={Users}
-            title="Find a CA / Consultant"
+            title="Find a Consultant"
             description="Connect with independent CAs and specialised consultants for project finance services."
             actions={
               <button
@@ -1257,7 +1257,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           {/* Onboarded Independent Consultants Grid */}
           <DashboardCard className="p-4 sm:p-6 space-y-4">
             <DashboardCardHeader
-              title="Independent CA & Specialist Directory"
+              title="Independent Consultant & Specialist Directory"
               description="Professionals listed here operate independently and agree fees & scope directly with promoters."
             />
             {consultantsLoading ? (
@@ -1367,7 +1367,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs text-slate-600 leading-relaxed">
             <div className="font-bold text-slate-900">Important Disclaimer</div>
             <p>
-              Inisio facilitates introductions between project promoters and independent professionals such as Chartered Accountants, DPR consultants, TEV specialists and financial advisors. These professionals operate independently and are solely responsible for their services, advice, deliverables, timelines and fees.
+              Inisio facilitates introductions between project promoters and independent professionals such as Financial Consultants, DPR consultants, TEV specialists and financial advisors. These professionals operate independently and are solely responsible for their services, advice, deliverables, timelines and fees.
             </p>
             <p>
               Any professional fee, engagement terms or scope of work must be agreed directly between the promoter and the consultant.

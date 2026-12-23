@@ -44,9 +44,9 @@ export const InternalPortalLogin: React.FC<InternalPortalLoginProps> = ({
       roleTag: 'Executive Desk'
     },
     ca: {
-      title: 'Chartered Accountant (CA) Desk',
+      title: 'Consultant Partner Desk',
       subtitle: 'Authorized desk for CMA financial validation, banking compliance audits, and ratio reviews.',
-      roleTag: 'CA / CMA Network'
+      roleTag: 'Consultant / CMA Network'
     },
     prosync: {
       title: 'ProSync Operations Hub',
@@ -59,9 +59,9 @@ export const InternalPortalLogin: React.FC<InternalPortalLoginProps> = ({
       roleTag: 'Consultant Network'
     },
     'ca-admin': {
-      title: 'CA Network Admin Portal',
-      subtitle: 'Restricted administrative desk for Chartered Accountant onboarding, visiting card processing, and regional consultant coordination.',
-      roleTag: 'CA Operations Admin'
+      title: 'Consultant Network Admin Portal',
+      subtitle: 'Restricted administrative desk for Consultant onboarding, visiting card processing, and regional consultant coordination.',
+      roleTag: 'Consultant Operations Admin'
     }
   };
 
@@ -85,7 +85,7 @@ export const InternalPortalLogin: React.FC<InternalPortalLoginProps> = ({
       }
     } else if (portalType === 'ca-admin') {
       if (!validateCaAdminEmail(cleanEmail)) {
-        setError('Access Denied: Only authorized CA Admin @gmail.com accounts are permitted.');
+        setError('Access Denied: Only authorized Consultant Admin @gmail.com accounts are permitted.');
         return;
       }
     }
@@ -159,7 +159,7 @@ export const InternalPortalLogin: React.FC<InternalPortalLoginProps> = ({
       }
     } else if (portalType === 'ca-admin') {
       if (!validateCaAdminEmail(cleanEmail)) {
-        setError('Access Denied: Only authorized CA Admin @gmail.com accounts are permitted.');
+        setError('Access Denied: Only authorized Consultant Admin @gmail.com accounts are permitted.');
         return;
       }
     }
@@ -196,7 +196,7 @@ export const InternalPortalLogin: React.FC<InternalPortalLoginProps> = ({
           return;
         }
         if (portalType === 'ca-admin' && resolvedRole !== 'ca_admin') {
-          setError('Access Denied: This account does not have CA Admin privileges.');
+          setError('Access Denied: This account does not have Consultant Admin privileges.');
           return;
         }
 

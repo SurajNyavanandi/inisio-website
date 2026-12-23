@@ -3400,7 +3400,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
                                     options={[
                                       'B.Tech / Engineering',
                                       'MBA / Business Management',
-                                      'Chartered Accountant (CA)',
+                                      'Financial Consultant',
                                       "Post Graduate / Master's",
                                       'Doctorate (Ph.D)',
                                       'Graduate / Other'
@@ -4541,7 +4541,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
                         Sign In or Register to Save Project &amp; Unlock Teaser Downloads
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                        You have completed your Greenfield Project Assessment for <span className="text-white font-semibold">{formData.projectName || 'your project'}</span>. To permanently save this record to your Promoter Dashboard, download your official branded AI Project Teaser (.docx &amp; .pdf), and request CA / Lender syndication, please sign in with your account or create a free promoter profile.
+                        You have completed your Greenfield Project Assessment for <span className="text-white font-semibold">{formData.projectName || 'your project'}</span>. To permanently save this record to your Promoter Dashboard, download your official branded AI Project Teaser (.docx &amp; .pdf), and request Consultant / Lender syndication, please sign in with your account or create a free promoter profile.
                       </p>
                     </div>
 
@@ -4930,7 +4930,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
                       Have another project to assess? Upgrade to Inisio Membership.
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-inter">
-                      Unlock unlimited greenfield project feasibility appraisals, editable Word &amp; PDF dossiers, 10-year bank CMA financial models, and priority Chartered Accountant debt syndication advisory.
+                      Unlock unlimited greenfield project feasibility appraisals, editable Word &amp; PDF dossiers, 10-year bank CMA financial models, and priority Financial Consultant debt syndication advisory.
                     </p>
                   </div>
                   <div className="shrink-0">
@@ -5024,7 +5024,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
                       <span>CMA · DPR Preparation · TEV Studies · Debt Syndication</span>
                     </div>
                     <h3 className="text-xl sm:text-2xl font-black font-manrope text-white tracking-tight">
-                      Get Assistance! Connect to Nearby CA / Consultant Now
+                      Get Assistance! Connect to Nearby Consultant Now
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-inter">
                       Discover independent CAs and specialised consultants near {formData.location || 'your project location'}, or request an introduction with Inisio's featured advisory partner (Prosync Consulting).
@@ -5037,7 +5037,7 @@ export const ProjectAssessmentPage: React.FC<ProjectAssessmentPageProps> = ({
                       className="w-full sm:w-auto px-6 py-3.5 bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm rounded-xl transition-all shadow-lg flex items-center justify-center gap-2.5 cursor-pointer"
                     >
                       <PhoneCall className="w-4 h-4 text-emerald-200" />
-                      <span>Connect to Nearby CA / Consultant</span>
+                      <span>Connect to Nearby Consultant</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>

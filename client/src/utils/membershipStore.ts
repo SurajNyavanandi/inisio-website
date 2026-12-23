@@ -87,8 +87,8 @@ const formatInrLabel = (amount: number) =>
 export const CA_FOUNDING_OFFER: CaMembershipPlanTier = {
   id: 'ca_founding_free',
   group: 'founding',
-  name: 'Founding CA Offer (Free Plan)',
-  shortName: 'Founding CA Offer',
+  name: 'Founding Consultant Offer (Free Plan)',
+  shortName: 'Founding Consultant Offer',
   priceInr: 0,
   basePriceInr: 0,
   gstRate: 0,
@@ -228,7 +228,7 @@ export const CA_MEMBERSHIP_NOTES = {
   taxAndPriority:
     'All paid plan prices include GST. Priority plans receive each day’s leads first, followed by other plans.',
   consentStatement:
-    'I have read and agree to the Inisio CA & Consultant Membership Terms. I understand that all paid CA plan prices include GST and priority plans receive each day’s leads first.',
+    'I have read and agree to the Inisio Consultant Membership Terms. I understand that all paid Consultant plan prices include GST and priority plans receive each day’s leads first.',
 };
 
 export function getCaPlanByIdOrName(idOrName?: string | null): CaMembershipPlanTier {
@@ -437,7 +437,7 @@ export const OFFICIAL_DISCLAIMERS = {
     title: 'Membership Disclaimer',
     paragraphs: [
       "Inisio memberships provide access to the platform's project assessment features, project information tools and the professional connection benefits specified under each plan.",
-      'Membership fees do not include professional fees charged separately by Chartered Accountants, DPR consultants, TEV consultants, financial advisors or other independent professionals.',
+      'Membership fees do not include professional fees charged separately by Financial Consultants, DPR consultants, TEV consultants, financial advisors or other independent professionals.',
       'Consultant introductions are subject to professional availability, project suitability and the applicable plan limits. An introduction does not constitute acceptance of a professional engagement or guarantee delivery of any particular service.',
       "Prosync Consulting is Inisio's Featured Advisory Partner. Any advisory engagement with Prosync will be governed by separate engagement terms, scope of work and professional fees.",
       'Inisio does not guarantee project feasibility, bankability, loan eligibility, loan sanction, subsidy approval, interest rates or funding disbursement.',
@@ -482,7 +482,7 @@ export interface AssessmentQuotaStatus {
   leadPriority?: 'standard' | 'priority' | null;
   hasPaidMembership: boolean;
   membershipTier: string;
-  statusLabel?: 'Free Plan' | 'Founding CA Offer' | 'Active' | 'Expiring Soon' | 'Expired';
+  statusLabel?: 'Free Plan' | 'Founding Consultant Offer' | 'Founding CA Offer' | 'Active' | 'Expiring Soon' | 'Expired';
   isExpired?: boolean;
   isExpiringSoon?: boolean;
   daysRemaining?: number | null;

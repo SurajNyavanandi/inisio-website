@@ -130,6 +130,7 @@ export const MembershipPlansModal: React.FC<MembershipPlansModalProps> = ({
             currency: order.currency,
             name: 'Inisio Advisory Platform',
             description: `${plan.name} (${plan.validityLabel})`,
+            image: 'https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-icon-256_scqanu.png',
             order_id: order.orderId,
             prefill: {
               name: currentUser.name || '',

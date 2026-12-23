@@ -160,7 +160,7 @@ export const verifyPaymentSchema = z
 
 export const caProfileCreateSchema = z
   .object({
-    name: z.string().trim().min(2, 'CA name is required').max(120),
+    name: z.string().trim().min(2, 'Consultant name is required').max(120),
     email: normalizedEmailSchema,
     phone: z.string().trim().min(10, 'Phone number is required (10-digit Indian mobile)').max(30),
     firmName: z.string().max(160).optional(),
@@ -171,7 +171,7 @@ export const caProfileCreateSchema = z
       .optional()
       .refine(
         (val) => !val || /^[A-Z0-9\-\/\s]{4,24}$/i.test(val),
-        'Invalid ICAI membership number format (4-24 alphanumeric characters)'
+        'Invalid membership number format (4-24 alphanumeric characters)'
       ),
     city: z.string().max(80).optional(),
     state: z.string().max(80).optional(),
@@ -181,7 +181,7 @@ export const caProfileCreateSchema = z
 
 export const caProfileUpdateSchema = z
   .object({
-    name: z.string().trim().min(2, 'CA name must be at least 2 characters').max(120).optional(),
+    name: z.string().trim().min(2, 'Consultant name must be at least 2 characters').max(120).optional(),
     phone: z.string().trim().min(10, 'Valid 10-digit mobile number is required').max(30).optional(),
     firmName: z.string().trim().max(160).optional(),
     membershipNumber: z
@@ -191,7 +191,7 @@ export const caProfileUpdateSchema = z
       .optional()
       .refine(
         (val) => !val || /^[A-Z0-9\-\/\s]{4,24}$/i.test(val),
-        'Invalid ICAI membership number format (4-24 alphanumeric characters)'
+        'Invalid membership number format (4-24 alphanumeric characters)'
       ),
     city: z.string().trim().max(80).optional(),
     state: z.string().trim().max(80).optional(),

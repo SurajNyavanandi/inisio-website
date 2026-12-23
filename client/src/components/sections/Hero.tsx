@@ -104,11 +104,11 @@ export const Hero: React.FC<HeroProps> = ({
     {
       id: 'slide-3',
       badge: 'Connect with Independent Experts',
-      headline: 'Organise Your Project File & Connect With CA, DPR & TEV Consultants',
+      headline: 'Organise Your Project File & Connect With Financial, DPR & TEV Consultants',
       description: 'Generate a preliminary project teaser, keep project tracking in one workspace, and discover independent CAs and project finance advisors.',
       primaryBtnText: 'Start Free Assessment',
       secondaryBtnText: 'Contact Us',
-      trustPoints: ['Editable Project Teaser', 'Project Tracking Workspace', 'Independent CA & DPR Directory'],
+      trustPoints: ['Editable Project Teaser', 'Project Tracking Workspace', 'Independent Consultant & DPR Directory'],
       image: 'https://res.cloudinary.com/dfr0zghtc/image/upload/f_auto,q_auto/v1795929211/hero-slide-3.jpg',
       imageAlt: 'Promoter reviewing project teaser and financial readiness plan with project finance consultant'
     }
@@ -191,7 +191,7 @@ export const Hero: React.FC<HeroProps> = ({
     {
       icon: Users2,
       title: '4. Advisory Support',
-      description: 'Get connected with dedicated Chartered Accountants and experts for DPR drafting and CMA modeling.'
+      description: 'Get connected with dedicated Financial Consultants and experts for DPR drafting and CMA modeling.'
     }
   ];
 
@@ -499,7 +499,7 @@ export const Hero: React.FC<HeroProps> = ({
                 <div className="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center font-bold text-sm">
                   05
                 </div>
-                <h3 className="font-manrope font-bold text-sm text-white">Dedicated CA Advisory Guidance</h3>
+                <h3 className="font-manrope font-bold text-sm text-white">Dedicated Consultant Advisory Guidance</h3>
                 <p className="text-xs text-slate-300 leading-relaxed font-inter">
                   Direct consultation option with senior project finance CAs to refine financial models and address query gaps.
                 </p>
@@ -542,7 +542,7 @@ export const Hero: React.FC<HeroProps> = ({
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-rose-500 font-bold">•</span>
-                  <span>Difficulty finding relevant Chartered Accountants, DPR, CMA, or TEV specialists for project documentation.</span>
+                  <span>Difficulty finding relevant Financial Consultants, DPR, CMA, or TEV specialists for project documentation.</span>
                 </li>
               </ul>
             </div>

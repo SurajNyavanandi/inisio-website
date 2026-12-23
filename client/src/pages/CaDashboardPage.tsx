@@ -210,15 +210,15 @@ export const CADashboard: React.FC<CADashboardProps> = ({
   return (
     <DashboardLayout
       portalName="Inisio"
-      portalSubtitle="CA Partner Desk"
+      portalSubtitle="Consultant Partner Desk"
       portalIcon={ShieldCheck}
-      roleLabel="CA / CMA Partner"
+      roleLabel="Consultant / CMA Partner"
       userName={user?.name}
       userEmail={user?.email}
       navItems={navItems}
       activeTab={activeTab}
       onSelectTab={handleSelectTab}
-      pageTitle={activeTab === 'overview' ? 'Partner Overview' : activeNav?.label || 'CA Partner Desk'}
+      pageTitle={activeTab === 'overview' ? 'Partner Overview' : activeNav?.label || 'Consultant Partner Desk'}
       pageBreadcrumb={activeTab !== 'overview' ? 'Overview' : undefined}
       showBackButton={activeTab !== 'overview'}
       onGoBack={handleGoBack}
@@ -231,7 +231,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
           className="w-full min-h-11 lg:min-h-0 py-2.5 px-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
         >
           <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          <span>CA Plans</span>
+          <span>Consultant Plans</span>
         </button>
       }
       mobileStickyAction={
@@ -252,7 +252,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
             className="w-full min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
-            <span>Compare CA Plans</span>
+            <span>Compare Consultant Plans</span>
           </button>
         ) : (
           <div className="flex items-center gap-2">
@@ -262,7 +262,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
               className="flex-1 min-h-11 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Sparkles className="w-4 h-4 shrink-0" />
-              <span>CA Plans</span>
+              <span>Consultant Plans</span>
             </button>
             <button
               type="button"
@@ -293,7 +293,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
             className="hidden lg:flex px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>CA Plans</span>
+            <span>Consultant Plans</span>
           </button>
         </div>
       }
@@ -302,7 +302,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
       {activeTab === 'overview' && (
         <div className="space-y-5 sm:space-y-6">
           <DashboardSectionBanner
-            eyebrow="Chartered Accountant (CA) Advisory Desk"
+            eyebrow="Consultant Advisory Desk"
             eyebrowIcon={ShieldCheck}
             title="Partner Lead & Project Dashboard"
             description="Track your own created client mandates, evaluate inbound Inisio debt syndication leads, monitor assessed projects, and coordinate with regional DPR consultants."
@@ -323,7 +323,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>CA Plans</span>
+                  <span>Consultant Plans</span>
                 </button>
               </div>
             }
@@ -392,7 +392,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
               </div>
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900 font-manrope">CA Membership &amp; Coverage</h3>
+                  <h3 className="text-sm font-bold text-slate-900 font-manrope">Consultant Membership &amp; Coverage</h3>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
                     {getCaPlanByIdOrName(caQuota?.activePlanId || user?.membershipPlanId || 'ca_founding_free').shortName}
                   </span>
@@ -469,7 +469,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
         <DashboardCard>
           <DashboardCardHeader
             title="Own Leads"
-            description="Client mandates created or owned directly by your CA practice."
+            description="Client mandates created or owned directly by your consulting practice."
             actions={
               <DashboardSearchInput
                 value={searchTerm}
@@ -1042,7 +1042,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
 
                 {c.email ? (
                   <a
-                    href={`mailto:${c.email}?subject=Project Consultation Inquiry via Inisio CA Desk`}
+                    href={`mailto:${c.email}?subject=Project Consultation Inquiry via Inisio Consultant Desk`}
                     className="w-full min-h-11 py-2.5 px-4 bg-slate-900 hover:bg-blue-600 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <span>Contact Consultant</span>
@@ -1089,7 +1089,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
               <div className="space-y-1">
                 <div className="text-xs font-bold text-blue-700 uppercase tracking-wider flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Current CA Plan &amp; Coverage</span>
+                  <span>Current Consultant Plan &amp; Coverage</span>
                 </div>
                 <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 font-manrope">
                   {activeCaPlan.name}
@@ -1333,8 +1333,8 @@ export const CADashboard: React.FC<CADashboardProps> = ({
               return (
                 <DashboardCard className="p-5 sm:p-6 space-y-3">
                   <DashboardCardHeader
-                    title="CA Payment & GST Invoices"
-                    description="Historical membership tax invoices for your Chartered Accountant account"
+                    title="Consultant Payment & GST Invoices"
+                    description="Historical membership tax invoices for your Consultant account"
                   />
                   <div className="space-y-2.5">
                     {issuedInvoices.map((p) => {
@@ -1407,7 +1407,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <DashboardCard className="p-5 sm:p-6 space-y-4">
             <DashboardCardHeader
-              title="CA Practice Profile"
+              title="Consultant Practice Profile"
               description="Update your practice details displayed across promoter introductions and audits."
             />
             <div className="space-y-3 text-xs">
@@ -1449,10 +1449,10 @@ export const CADashboard: React.FC<CADashboardProps> = ({
                       company: profileFirm.trim(),
                       phone: profilePhone.trim(),
                     });
-                    showToast('CA profile updated successfully.', { type: 'success' });
+                    showToast('Consultant profile updated successfully.', { type: 'success' });
                     loadData();
                   } catch (err: any) {
-                    showToast(err?.message || 'Unable to update CA profile.', { type: 'error' });
+                    showToast(err?.message || 'Unable to update Consultant profile.', { type: 'error' });
                   } finally {
                     setSavingProfile(false);
                   }
@@ -1467,7 +1467,7 @@ export const CADashboard: React.FC<CADashboardProps> = ({
           <DashboardCard className="p-5 sm:p-6 space-y-4">
             <DashboardCardHeader
               title="Password & Active Sessions"
-              description="Update your CA Desk password or revoke active sessions across all other devices."
+              description="Update your Consultant Desk password or revoke active sessions across all other devices."
             />
             <div className="space-y-3 text-xs">
               <div>

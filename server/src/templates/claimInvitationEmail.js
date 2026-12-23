@@ -21,14 +21,14 @@ const sanitizeUrl = (url) => {
 };
 
 export let claimInvitationTemplate = {
-  subject: 'Claim Your Chartered Accountant Profile on Inisio ({{sourceTag}})',
+  subject: 'Claim Your Consultant Profile on Inisio ({{sourceTag}})',
   html: `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Claim Your CA Profile on Inisio</title>
+  <title>Claim Your Consultant Profile on Inisio</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:32px 16px;">
@@ -37,8 +37,8 @@ export let claimInvitationTemplate = {
         <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(15,23,42,0.05);">
           <tr>
             <td style="background-color:#0f172a;padding:24px 32px;border-bottom:3px solid #2563eb;">
-              <div style="font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.02em;">INISIO CAPITAL</div>
-              <div style="font-size:12px;color:#94a3b8;margin-top:4px;font-weight:500;">Institutional Project Advisory &amp; CA Network</div>
+              <img src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020699/inisio-logo-white-bg_wewtaz.jpg" alt="Inisio Capital" height="32" style="display:inline-block;height:32px;width:auto;border-radius:6px;padding:4px 8px;background:#ffffff;border:0;margin-bottom:6px;" />
+              <div style="font-size:12px;color:#94a3b8;margin-top:4px;font-weight:500;">Institutional Project Advisory &amp; Consultant Network</div>
             </td>
           </tr>
           <tr>
@@ -50,16 +50,16 @@ export let claimInvitationTemplate = {
                 Dear {{name}},
               </h1>
               <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#475569;">
-                It was a pleasure connecting with you. We have created your pre-verified Chartered Accountant partner profile on <strong>Inisio Capital</strong> for <strong>{{firmName}}</strong>.
+                It was a pleasure connecting with you. We have created your pre-verified Consultant partner profile on <strong>Inisio Capital</strong> for <strong>{{firmName}}</strong>.
               </p>
               <p style="margin:0 0 24px;font-size:15px;line-height:1.65;color:#475569;">
-                By activating your profile, you get direct access to our <strong>CA Audit &amp; CMA Underwriting Desk</strong> to review institutional project funding proposals, inspect financials, and collaborate with verified promoters across India.
+                By activating your profile, you get direct access to our <strong>Consultant Audit &amp; CMA Underwriting Desk</strong> to review institutional project funding proposals, inspect financials, and collaborate with verified promoters across India.
               </p>
               <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 28px;">
                 <tr>
                   <td align="center" bgcolor="#2563eb" style="border-radius:10px;">
                     <a href="{{claimUrl}}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">
-                      Claim &amp; Activate CA Profile &rarr;
+                      Claim &amp; Activate Consultant Profile &rarr;
                     </a>
                   </td>
                 </tr>
@@ -95,9 +95,9 @@ export let claimInvitationTemplate = {
   `.trim(),
   text: `Dear {{name}},
 
-We have created your pre-verified Chartered Accountant partner profile on Inisio Capital for {{firmName}}.
+We have created your pre-verified Consultant partner profile on Inisio Capital for {{firmName}}.
 
-Activate your CA Audit & CMA Underwriting Desk using the link below:
+Activate your Consultant Audit & CMA Underwriting Desk using the link below:
 {{claimUrl}}
 
 Registered Email: {{email}}

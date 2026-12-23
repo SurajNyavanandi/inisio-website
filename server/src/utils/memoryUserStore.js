@@ -117,12 +117,12 @@ export const getMemoryUsers = () => {
   if (caAdmin && !memoryUsers.some((u) => u.email.toLowerCase() === caAdmin)) {
     memoryUsers.unshift({
       _id: 'user_ca_admin_dynamic',
-      name: 'CA Operations Admin',
+      name: 'Consultant Operations Admin',
       email: caAdmin,
       password: getSeedPasswordHash(),
       passwordInitialized: seedInitialized,
       role: 'ca_admin',
-      company: 'Inisio CA Network Administration',
+      company: 'Inisio Consultant Network Administration',
       phone: process.env.CA_ADMIN_PHONE || '+91 98765 43210',
       isVerified: true,
       createdAt: new Date(),

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AuthUser } from '../../types';
 import {
-  TrendingUp,
   Menu,
   X,
   ArrowRight,
@@ -125,8 +124,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const getRoleLabel = (role?: string) => {
     if (role === 'admin' || role === 'superadmin' || role === 'admin1' || role === 'admin2' || role === 'admin3') return 'Administrator';
-    if (role === 'ca') return 'CA / CMA Auditor';
-    if (role === 'ca_admin') return 'CA Admin';
+    if (role === 'ca') return 'Consultant / CMA Auditor';
+    if (role === 'ca_admin') return 'Consultant Admin';
     if (role === 'dpr_consultant') return 'DPR Consultant';
     if (role === 'prosync' || role === 'prosync_admin') return 'Prosync Desk';
     return 'Promoter';
@@ -151,12 +150,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-label="Inisio Home"
               className="inline-flex items-center gap-2.5 cursor-pointer shrink-0 justify-self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 rounded-lg group"
             >
-              <span className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-xs group-hover:bg-blue-700 transition-colors shrink-0">
-                <TrendingUp className="w-4 h-4 stroke-[2.5]" />
-              </span>
-              <span className="font-manrope text-[21px] sm:text-[22px] font-bold tracking-tight leading-none text-slate-900 whitespace-nowrap">
-                Inisio
-              </span>
+              <img
+                src="https://res.cloudinary.com/dfr0zghtc/image/upload/v1798020686/inisio-logo-320px_nw0m6s.png"
+                alt="Inisio"
+                className="h-8 sm:h-9 w-auto object-contain"
+              />
             </a>
 
             {/* Zone 2: Centered Navigation Links (Tablet 768px+ and Desktop) */}

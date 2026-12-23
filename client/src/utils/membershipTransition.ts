@@ -28,12 +28,12 @@ export interface MembershipTransitionResult {
 }
 
 const CA_PLAN_META_MAP: Record<string, MembershipPlanMeta> = {
-  ca_founding_free: { id: 'ca_founding_free', name: 'Founding CA Offer (Free Plan)', tierRank: 0, validityDays: 180 },
-  ca_city_3m: { id: 'ca_city_3m', name: 'CA Growth — 3 Months', tierRank: 1, validityDays: 90 },
-  ca_city_6m: { id: 'ca_city_6m', name: 'CA Growth — 6 Months', tierRank: 1, validityDays: 180 },
-  ca_city_12m: { id: 'ca_city_12m', name: 'CA Growth — 12 Months', tierRank: 1, validityDays: 365 },
-  ca_state_annual: { id: 'ca_state_annual', name: 'CA Priority — State Annual', tierRank: 2, validityDays: 365 },
-  ca_pan_india_annual: { id: 'ca_pan_india_annual', name: 'CA Priority — Pan-India Annual', tierRank: 3, validityDays: 365 },
+  ca_founding_free: { id: 'ca_founding_free', name: 'Founding Consultant Offer (Free Plan)', tierRank: 0, validityDays: 180 },
+  ca_city_3m: { id: 'ca_city_3m', name: 'Consultant Growth — 3 Months', tierRank: 1, validityDays: 90 },
+  ca_city_6m: { id: 'ca_city_6m', name: 'Consultant Growth — 6 Months', tierRank: 1, validityDays: 180 },
+  ca_city_12m: { id: 'ca_city_12m', name: 'Consultant Growth — 12 Months', tierRank: 1, validityDays: 365 },
+  ca_state_annual: { id: 'ca_state_annual', name: 'Consultant Priority — State Annual', tierRank: 2, validityDays: 365 },
+  ca_pan_india_annual: { id: 'ca_pan_india_annual', name: 'Consultant Priority — Pan-India Annual', tierRank: 3, validityDays: 365 },
   free_plan: { id: 'free_plan', name: 'Free – Project Assessment', tierRank: 0, validityDays: null },
   promoter_boost: { id: 'promoter_boost', name: 'Promoter Boost', tierRank: 1, validityDays: 90 },
   promoter_plus: { id: 'promoter_plus', name: 'Promoter Plus', tierRank: 2, validityDays: 365 },

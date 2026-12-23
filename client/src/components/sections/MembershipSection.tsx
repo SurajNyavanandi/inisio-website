@@ -36,7 +36,7 @@ const PRICING_FAQS = [
     id: 'pfaq_2',
     question: 'Do membership fees cover DPR, CMA, or TEV consultant charges?',
     answer:
-      'No. Membership fees cover your Inisio platform access and introductions. Independent Chartered Accountants, DPR/TEV consultants, and Prosync Consulting communicate and agree their professional engagement scope and fees directly with you.',
+      'No. Membership fees cover your Inisio platform access and introductions. Independent Financial Consultants, DPR/TEV consultants, and Prosync Consulting communicate and agree their professional engagement scope and fees directly with you.',
   },
   {
     id: 'pfaq_3',
@@ -239,7 +239,7 @@ export const MembershipSection: React.FC<MembershipSectionProps> = ({
               <ArrowRight className="w-4 h-4 text-blue-600" />
             </button>
             <p className="text-[11px] text-slate-500 max-w-2xl mx-auto">
-              Prices include GST (GST breakdown shown at checkout). Membership fees do not include independent CA, DPR, TEV or advisory engagement fees and do not guarantee loan sanction.
+              Prices include GST (GST breakdown shown at checkout). Membership fees do not include independent Consultant, DPR, TEV or advisory engagement fees and do not guarantee loan sanction.
             </p>
           </div>
         )}

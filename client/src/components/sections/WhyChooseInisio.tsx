@@ -206,7 +206,7 @@ export const WhyChooseInisio: React.FC<WhyChooseInisioProps> = ({
                   04. Expert Connect
                 </span>
                 <h3 className="font-manrope font-bold text-base text-white">
-                  CA, DPR &amp; Advisory Discovery
+                  Consultant, DPR &amp; Advisory Discovery
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                   Connect with independent CAs, DPR/TEV consultants, or Prosync Consulting as needed.

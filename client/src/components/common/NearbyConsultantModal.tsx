@@ -183,7 +183,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
       return;
     }
     if (!selectedConsultant) {
-      setSubmitError('Please select a nearby CA / Consultant or Prosync Consulting first.');
+      setSubmitError('Please select a nearby Consultant or Prosync Consulting first.');
       return;
     }
     if (needsMembershipUpgrade) {
@@ -281,11 +281,11 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <PhoneCall className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span>2. Call Center confirms convenient time over call with both CA and Promoter</span>
+                  <span>2. Call Center confirms convenient time over call with both Consultant and Promoter</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <MessageSquare className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>3. Share contact &amp; project details with the CA via WhatsApp below</span>
+                  <span>3. Share contact &amp; project details with the Consultant via WhatsApp below</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
@@ -311,7 +311,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                   className="w-full sm:w-auto min-h-11 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors inline-flex items-center justify-center gap-2"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>Share Details with CA via WhatsApp</span>
+                  <span>Share Details with Consultant via WhatsApp</span>
                 </a>
               )}
               <button
@@ -329,10 +329,10 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
             <div className="space-y-1.5 pr-8">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
                 <MapPin className="w-3.5 h-3.5" />
-                <span>Find Nearby CA / Consultant · Area Availability</span>
+                <span>Find Nearby Consultant · Area Availability</span>
               </div>
               <h2 className="font-manrope text-xl sm:text-2xl font-extrabold text-slate-900">
-                Get Connected to Your Nearby CA / Consultant Now
+                Get Connected to Your Nearby Consultant Now
               </h2>
               <p className="text-xs text-slate-500">
                 Select your project area and service category to view onboarded CAs and consultants available in your area, then confirm membership &amp; book your consultation.
@@ -502,7 +502,7 @@ export const NearbyConsultantModal: React.FC<NearbyConsultantModalProps> = ({
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-800">
                     <Crown className="w-4 h-4 text-blue-600" />
-                    <span>Pay Membership to Connect with CA / Consultant</span>
+                    <span>Pay Membership to Connect with Consultant</span>
                   </div>
                   <p className="text-xs text-slate-600">
                     {quota?.hasPaidMembership

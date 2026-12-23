@@ -65,7 +65,13 @@ export const isPrivilegedRole = (role) =>
 export const isPaidMembershipTier = (tier) => {
   const clean = String(tier || '').trim().toLowerCase();
   if (!clean) return false;
-  return !FREE_TIER_NAMES.has(clean) && clean !== 'ca_founding_free' && clean !== 'founding ca offer (free plan)';
+  return (
+    !FREE_TIER_NAMES.has(clean) &&
+    clean !== 'ca_founding_free' &&
+    clean !== 'founding ca offer (free plan)' &&
+    clean !== 'founding consultant offer (free plan)' &&
+    clean !== 'founding consultant offer'
+  );
 };
 
 /**

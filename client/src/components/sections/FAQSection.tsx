@@ -77,7 +77,7 @@ const FALLBACK_PROJECT_APPRAISAL_FAQS: FAQItem[] = [
     faqId: 'faq_9',
     question: '9. Can Inisio help me find DPR, CMA and TEV consultants?',
     answer:
-      'Yes. Inisio facilitates connections with independent Chartered Accountants and specialised consultants who offer services such as DPR preparation, CMA data, TEV studies and debt syndication. You can review available professionals and request a consultation.',
+      'Yes. Inisio facilitates connections with independent Financial Consultants and specialised advisors who offer services such as DPR preparation, CMA data, TEV studies and debt syndication. You can review available professionals and request a consultation.',
     category: 'Project Appraisal',
   },
   {

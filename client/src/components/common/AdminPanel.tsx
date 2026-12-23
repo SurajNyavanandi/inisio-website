@@ -1092,7 +1092,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
     { id: 'dpr', label: 'DPR Requests', mobileLabel: 'DPR', icon: FileText, count: dprRequests.length },
     { id: 'consultations', label: 'Consultations', mobileLabel: 'Consults', icon: PhoneCall, count: consultations.length },
     { id: 'visitors', label: 'Visitors', mobileLabel: 'Visitors', icon: Globe, count: visitors.length },
-    { id: 'ca-management', label: 'CA Management', mobileLabel: 'CA Network', icon: Users },
+    { id: 'ca-management', label: 'Consultant Management', mobileLabel: 'Consultants', icon: Users },
   ];
 
   const pageTitleMap: Record<typeof activeTab, string> = {
@@ -1101,7 +1101,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ isOpen, onClose }) => {
     dpr: 'DPR Requests',
     consultations: 'Consultations',
     visitors: 'Visitor Tracking',
-    'ca-management': 'CA Network Management',
+    'ca-management': 'Consultant Network Management',
   };
 
   return (
